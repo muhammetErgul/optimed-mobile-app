@@ -1,0 +1,26 @@
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+*.log
+
+# Secrets: only *.example files are committed
+.env
+.env.*
+!.env.example
+
+# Prisma generated client
+apps/api/src/generated/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local run output
+api.out.txt
+api.err.txt
+out_format
+

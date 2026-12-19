@@ -1,0 +1,25 @@
+name: optimed
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: optimed-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Copy infra/.env.example to infra/.env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy infra/.env.example to infra/.env first}
+      POSTGRES_DB: ${POSTGRES_DB:?Copy infra/.env.example to infra/.env first}
+    ports:
+      # Bound to localhost only; the mobile app never talks to the database directly.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - optimed_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  optimed_pgdata:

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -121,10 +121,51 @@ function AppGate() {
   );
 }
 
+function WebPhoneFrame({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  const { scheme } = useTheme();
+
+  if (Platform.OS !== 'web') {
+    return <>{children}</>;
+  }
+
+  if (width < 520) {
+    return <View style={{ flex: 1 }}>{children}</View>;
+  }
+
+  const isDark = scheme === 'dark';
+  const frameStyle: ViewStyle = {
+    flex: 1,
+    width: '100%',
+    maxWidth: 430,
+    overflow: 'hidden',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: isDark ? '#1E293B' : '#D5E0EC',
+    ...({
+      boxShadow: isDark ? '0 0 40px rgba(0,0,0,0.55)' : '0 0 40px rgba(0,21,138,0.10)',
+    } as unknown as ViewStyle),
+  };
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        backgroundColor: isDark ? '#070B19' : '#EBF0F4',
+      }}
+    >
+      <View style={frameStyle}>{children}</View>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AppGate />
+      <WebPhoneFrame>
+        <AppGate />
+      </WebPhoneFrame>
     </QueryClientProvider>
   );
 }

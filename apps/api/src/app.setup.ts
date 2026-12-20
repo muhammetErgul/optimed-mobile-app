@@ -16,7 +16,12 @@ export function configureApp(app: INestApplication): void {
   if (hops > 0) {
     (app as NestExpressApplication).set('trust proxy', hops);
   }
-  if (!isProduction) {
+  const corsOrigins = process.env.CORS_ORIGINS?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  if (corsOrigins && corsOrigins.length > 0) {
+    app.enableCors({ origin: corsOrigins, credentials: true });
+  } else if (!isProduction) {
     app.enableCors();
   }
   app.enableVersioning({ type: VersioningType.URI });

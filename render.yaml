@@ -1,0 +1,49 @@
+databases:
+  - name: optimed-demo-db
+    databaseName: optimed
+    user: optimed
+    plan: free
+
+services:
+  - type: web
+    name: optimed-demo-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /v1/health
+    envVars:
+      - key: NODE_ENV
+        value: development
+      - key: PORT
+        value: "3000"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MOCK_SMS_FIXED_CODE
+        value: "123456"
+      - key: THROTTLE_ENABLED
+        value: "true"
+      - key: HBYS_DRIVER
+        value: mock
+      - key: SMS_DRIVER
+        value: mock
+      - key: PAYMENT_DRIVER
+        value: mock
+      - key: WHATSAPP_DRIVER
+        value: mock
+      - key: AI_DRIVER
+        value: mock
+      - key: TELEHEALTH_ENABLED
+        value: "true"
+      - key: TELEHEALTH_DRIVER
+        value: mock
+      - key: AD_ATTRIBUTION_DRIVER
+        value: mock
+      - key: CMS_DRIVER
+        value: mock
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: optimed-demo-db
+          property: connectionString

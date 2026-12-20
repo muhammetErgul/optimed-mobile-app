@@ -2,9 +2,11 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   CONSENT_DOCUMENTS,
   ERROR_CODES,
+  getLocalizedConsentDocuments,
   type ConsentDocument,
   type ConsentRecord,
   type GrantConsentInput,
+  type SupportedLocale,
 } from '@optimed/shared';
 import type { Consent } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,8 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export class ConsentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listDocuments(): ConsentDocument[] {
-    return Object.values(CONSENT_DOCUMENTS);
+  listDocuments(locale: SupportedLocale = 'tr'): ConsentDocument[] {
+    return getLocalizedConsentDocuments(locale);
   }
 
   /** Latest decision per consent type. */

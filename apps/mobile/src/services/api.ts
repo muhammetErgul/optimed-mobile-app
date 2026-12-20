@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/core';
 import { createApiClient } from './apiClient';
 import { tokenStorage } from './tokenStorage';
 import { getApiBaseUrl } from '@/constants/config';
@@ -7,6 +8,7 @@ import { useSessionStore } from '@/store/sessionStore';
 export const api = createApiClient({
   baseUrl: getApiBaseUrl,
   tokens: tokenStorage,
+  getLocale: () => i18n.language,
   onSessionExpired: () => {
     void useSessionStore.getState().signOut();
   },

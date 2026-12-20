@@ -67,6 +67,6 @@ export const appointmentSchema = z.object({
   cancelledAt: z.string().datetime().nullable(),
   hospital: hospitalSchema.pick({ id: true, code: true, name: true }),
   department: departmentSchema.pick({ id: true, slug: true, name: true }),
-  doctor: doctorSchema.pick({ id: true, fullName: true, title: true }).nullable(),
+  doctor: doctorSchema.pick({ id: true, fullName: true, title: true, photoUrl: true }).nullable(),
 });
 export type AppointmentItem = z.infer<typeof appointmentSchema>;

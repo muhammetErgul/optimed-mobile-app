@@ -1,12 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  DepartmentItem,
-  DepartmentsQuery,
-  DoctorItem,
-  DoctorsQuery,
-  HospitalItem,
-  Paginated,
-  PaginationQuery,
+import {
+  localizeDepartmentName,
+  localizeDoctorTitle,
+  type DepartmentItem,
+  type DepartmentsQuery,
+  type DoctorItem,
+  type DoctorsQuery,
+  type HospitalItem,
+  type Paginated,
+  type PaginationQuery,
+  type SupportedLocale,
 } from '@optimed/shared';
 import { HBYS_CLIENT, type HbysClient } from '../integrations/hbys/hbys.client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,7 +49,10 @@ export class CatalogService {
     };
   }
 
-  async listDepartments(query: DepartmentsQuery): Promise<Paginated<DepartmentItem>> {
+  async listDepartments(
+    query: DepartmentsQuery,
+    locale: SupportedLocale = 'tr',
+  ): Promise<Paginated<DepartmentItem>> {
     await this.ensureSynced();
     const where = { hospitalId: query.hospitalId, deletedAt: null };
     const [total, rows] = await Promise.all([
@@ -63,7 +69,7 @@ export class CatalogService {
         id: row.id,
         hospitalId: row.hospitalId,
         slug: row.slug,
-        name: row.name,
+        name: localizeDepartmentName(row.slug, row.name, locale),
       })),
       page: query.page,
       pageSize: query.pageSize,
@@ -71,7 +77,10 @@ export class CatalogService {
     };
   }
 
-  async listDoctors(query: DoctorsQuery): Promise<Paginated<DoctorItem>> {
+  async listDoctors(
+    query: DoctorsQuery,
+    locale: SupportedLocale = 'tr',
+  ): Promise<Paginated<DoctorItem>> {
     await this.ensureSynced();
     const where = {
       deletedAt: null,
@@ -94,8 +103,10 @@ export class CatalogService {
         hospitalId: row.hospitalId,
         departmentId: row.departmentId,
         fullName: row.fullName,
-        title: row.title,
+        title: localizeDoctorTitle(row.title, locale),
         bio: row.bio,
+        photoUrl: row.photoUrl,
+        profileUrl: row.profileUrl,
       })),
       page: query.page,
       pageSize: query.pageSize,

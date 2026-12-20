@@ -69,7 +69,7 @@ export function Button({
         ) : icon ? (
           <Ionicons name={icon} size={18} color={foreground} />
         ) : null}
-        <Text bold style={{ color: foreground }}>
+        <Text bold numberOfLines={1} style={{ color: foreground, flexShrink: 1 }}>
           {label}
         </Text>
       </View>

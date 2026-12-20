@@ -31,10 +31,12 @@ import {
   type PatientScopeQuery,
   type SlotsQuery,
   type SlotsResponse,
+  type SupportedLocale,
   type UpdateAppointmentInput,
 } from '@optimed/shared';
 import { HealthConsentGuard } from '../consents/health-consent.guard';
 import { CurrentUser } from '../common/current-user.decorator';
+import { RequestLocale } from '../common/request-locale.decorator';
 import { Audited, type AuthedRequest, type AuthUser } from '../common/request.types';
 import { AppointmentsService } from './appointments.service';
 
@@ -90,9 +92,10 @@ export class AppointmentsController {
   async list(
     @CurrentUser() user: AuthUser,
     @Query() query: ListAppointmentsQueryDto,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<Paginated<AppointmentItem>> {
-    const { patientId, result } = await this.appointments.listMine(user.id, query);
+    const { patientId, result } = await this.appointments.listMine(user.id, query, locale);
     req.auditPatientId = patientId;
     return result;
   }
@@ -104,9 +107,15 @@ export class AppointmentsController {
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: AppointmentPatientScopeQueryDto,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<AppointmentItem> {
-    const { patientId, item } = await this.appointments.getOne(user.id, id, query.patientId);
+    const { patientId, item } = await this.appointments.getOne(
+      user.id,
+      id,
+      query.patientId,
+      locale,
+    );
     req.auditPatientId = patientId;
     return item;
   }
@@ -118,6 +127,7 @@ export class AppointmentsController {
     @CurrentUser() user: AuthUser,
     @Body() body: CreateAppointmentDto,
     @Headers('idempotency-key') idempotencyHeader: string | undefined,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AppointmentItem> {
@@ -125,6 +135,7 @@ export class AppointmentsController {
       user.id,
       body,
       idempotencyHeader,
+      locale,
     );
     req.auditPatientId = patientId;
     res.status(replayed ? HttpStatus.OK : HttpStatus.CREATED);
@@ -138,9 +149,10 @@ export class AppointmentsController {
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: UpdateAppointmentDto,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<AppointmentItem> {
-    const { patientId, item } = await this.appointments.reschedule(user.id, id, body);
+    const { patientId, item } = await this.appointments.reschedule(user.id, id, body, locale);
     req.auditPatientId = patientId;
     return item;
   }
@@ -151,9 +163,10 @@ export class AppointmentsController {
   async remove(
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<AppointmentItem> {
-    const { patientId, item } = await this.appointments.cancel(user.id, id);
+    const { patientId, item } = await this.appointments.cancel(user.id, id, locale);
     req.auditPatientId = patientId;
     return item;
   }
@@ -165,9 +178,10 @@ export class AppointmentsController {
   async cancelPost(
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<AppointmentItem> {
-    const { patientId, item } = await this.appointments.cancel(user.id, id);
+    const { patientId, item } = await this.appointments.cancel(user.id, id, locale);
     req.auditPatientId = patientId;
     return item;
   }

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '@/components/QueryState';
 import { Badge, Card, Text } from '@/components/ui';
@@ -20,9 +20,14 @@ export function HealthFeedPreview() {
   const items = query.data?.items ?? [];
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={[styles.editorialBand, { backgroundColor: colors.headerBackground }]}>
       <View style={styles.sectionHeader}>
-        <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
+        <Text
+          variant="subtitle"
+          bold
+          accessibilityRole="header"
+          style={{ color: '#FFFFFF' }}
+        >
           {t('feed.homeSectionTitle')}
         </Text>
         <Pressable
@@ -31,7 +36,7 @@ export function HealthFeedPreview() {
           onPress={() => router.push('/feed')}
           style={styles.linkHit}
         >
-          <Text variant="caption" bold style={{ color: colors.info }}>
+          <Text variant="caption" bold style={{ color: colors.accent }}>
             {t('feed.viewAllFeed')}
           </Text>
         </Pressable>
@@ -63,7 +68,17 @@ export function HealthFeedPreview() {
               >
                 <Card style={styles.card}>
                   <View style={[styles.banner, { backgroundColor: palette.bg }]}>
-                    <Ionicons name={visual.icon} size={28} color={palette.fg} />
+                    {post.imageUrl ? (
+                      <Image
+                        source={{ uri: post.imageUrl }}
+                        resizeMode="cover"
+                        accessibilityRole="image"
+                        accessibilityLabel={post.title}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    ) : (
+                      <Ionicons name={visual.icon} size={28} color={palette.fg} />
+                    )}
                     <View style={styles.badgeCorner}>
                       <Badge label={t(`feed.category_${post.category}`)} tone={visual.badgeTone} />
                     </View>
@@ -99,6 +114,11 @@ export function HealthFeedPreview() {
 }
 
 const styles = StyleSheet.create({
+  editorialBand: {
+    borderRadius: radius.xl + 4,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -119,11 +139,12 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   banner: {
-    height: 84,
+    height: 112,
     alignItems: 'center',
     justifyContent: 'center',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    overflow: 'hidden',
   },
   badgeCorner: {
     position: 'absolute',

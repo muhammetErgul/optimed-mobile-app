@@ -5,8 +5,10 @@ import {
   type ConsentDocument,
   type ConsentRecord,
   type ConsentTypeName,
+  type SupportedLocale,
 } from '@optimed/shared';
 import { CurrentUser } from '../common/current-user.decorator';
+import { RequestLocale } from '../common/request-locale.decorator';
 import { Audited, Public, type AuthUser } from '../common/request.types';
 import { ConsentsService } from './consents.service';
 
@@ -25,8 +27,8 @@ export class ConsentsController {
   @Public()
   @ApiOperation({ summary: 'Güncel aydınlatma/rıza metinleri ve sürümleri' })
   @Get('documents')
-  documents(): ConsentDocument[] {
-    return this.consents.listDocuments();
+  documents(@RequestLocale() locale: SupportedLocale): ConsentDocument[] {
+    return this.consents.listDocuments(locale);
   }
 
   @ApiBearerAuth()

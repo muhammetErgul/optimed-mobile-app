@@ -9,29 +9,29 @@ import { useHospitalStore } from '@/store/hospitalStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import { formatTry, useOrderQuote } from './useCampaigns';
 
-const SAMPLE_SERVICES: readonly QuoteCartItem[] = [
+const SAMPLE_SERVICES_BASE = [
   {
     serviceCode: 'CHK-FULL',
-    title: 'Kapsamlı Check-Up Paketi',
+    titleKey: 'campaigns.sampleServiceCheckup',
     departmentSlug: 'dahiliye',
     unitPrice: 4000,
     quantity: 1,
   },
   {
     serviceCode: 'MUAYENE-KARD',
-    title: 'Kardiyoloji Uzman Muayenesi',
+    titleKey: 'campaigns.sampleServiceCardiology',
     departmentSlug: 'kardiyoloji',
     unitPrice: 1250,
     quantity: 1,
   },
   {
     serviceCode: 'LAB-BIO',
-    title: 'Biyokimya Tarama Paneli',
+    titleKey: 'campaigns.sampleServiceBiochem',
     departmentSlug: 'dahiliye',
     unitPrice: 900,
     quantity: 1,
   },
-];
+] as const;
 
 export function OrderQuotePreview() {
   const { t } = useTranslation();
@@ -41,7 +41,19 @@ export function OrderQuotePreview() {
   const hospitalCode = useHospitalStore((state) => state.selectedCode);
   const setCheckoutDraft = useCheckoutDraftStore((state) => state.setDraft);
 
-  const [selectedCodes, setSelectedCodes] = useState<string[]>([SAMPLE_SERVICES[0]!.serviceCode]);
+  const sampleServices = useMemo<readonly QuoteCartItem[]>(
+    () =>
+      SAMPLE_SERVICES_BASE.map((svc) => ({
+        serviceCode: svc.serviceCode,
+        title: t(svc.titleKey),
+        departmentSlug: svc.departmentSlug,
+        unitPrice: svc.unitPrice,
+        quantity: svc.quantity,
+      })),
+    [t],
+  );
+
+  const [selectedCodes, setSelectedCodes] = useState<string[]>([SAMPLE_SERVICES_BASE[0].serviceCode]);
 
   const toggleService = (code: string): void => {
     setSelectedCodes((current) => {
@@ -53,8 +65,8 @@ export function OrderQuotePreview() {
   };
 
   const selectedItems = useMemo(
-    () => SAMPLE_SERVICES.filter((svc) => selectedCodes.includes(svc.serviceCode)),
-    [selectedCodes],
+    () => sampleServices.filter((svc) => selectedCodes.includes(svc.serviceCode)),
+    [sampleServices, selectedCodes],
   );
 
   const quoteQuery = useOrderQuote({
@@ -73,7 +85,7 @@ export function OrderQuotePreview() {
       </Text>
 
       <View style={{ gap: spacing.xs }}>
-        {SAMPLE_SERVICES.map((svc) => {
+        {sampleServices.map((svc) => {
           const active = selectedCodes.includes(svc.serviceCode);
           return (
             <Pressable

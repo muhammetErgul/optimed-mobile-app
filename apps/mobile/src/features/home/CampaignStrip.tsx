@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '@/components/QueryState';
 import { Badge, Card, Text } from '@/components/ui';
@@ -50,7 +50,17 @@ export function CampaignStrip() {
               >
                 <Card style={styles.card}>
                   <View style={[styles.bannerArea, { backgroundColor: bannerBg }]}>
-                    <Ionicons name={bannerIcon} size={30} color={colors.info} />
+                    {campaign.imageUrl ? (
+                      <Image
+                        source={{ uri: campaign.imageUrl }}
+                        resizeMode="cover"
+                        accessibilityRole="image"
+                        accessibilityLabel={campaign.title}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    ) : (
+                      <Ionicons name={bannerIcon} size={30} color={colors.info} />
+                    )}
                     {badge ? (
                       <View style={styles.badgeCorner}>
                         <Badge label={badge} tone="success" />
@@ -90,11 +100,12 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   bannerArea: {
-    height: 82,
+    height: 108,
     alignItems: 'center',
     justifyContent: 'center',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    overflow: 'hidden',
   },
   badgeCorner: {
     position: 'absolute',

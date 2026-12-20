@@ -10,8 +10,8 @@ export default function NewAppointmentScreen() {
     date?: string;
   }>();
   const prefill =
-    hospitalId && departmentId && doctorId && date
-      ? { hospitalId, departmentId, doctorId, date }
+    hospitalId && departmentId && doctorId
+      ? { hospitalId, departmentId, doctorId, date: date ?? '' }
       : undefined;
 
   return (

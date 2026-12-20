@@ -1,12 +1,14 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prescription, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import {
   ERROR_CODES,
+  localizeDepartmentName,
   medicationItemSchema,
   type ListPrescriptionsQuery,
   type Paginated,
   type PrescriptionDetail,
   type PrescriptionSummary,
+  type SupportedLocale,
 } from '@optimed/shared';
 import { z } from 'zod';
 import { CatalogService } from '../catalog/catalog.service';
@@ -21,6 +23,14 @@ const storedPrescriptionPayloadSchema = z.object({
   medications: z.array(medicationItemSchema).default([]),
 });
 
+const PRESCRIPTION_INCLUDE = {
+  doctor: { include: { department: true } },
+} as const;
+
+type PrescriptionWithDept = Prisma.PrescriptionGetPayload<{
+  include: typeof PRESCRIPTION_INCLUDE;
+}>;
+
 @Injectable()
 export class PrescriptionsService {
   constructor(
@@ -33,6 +43,7 @@ export class PrescriptionsService {
   async list(
     actorUserId: string,
     query: ListPrescriptionsQuery,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId?: string; result: Paginated<PrescriptionSummary> }> {
     const target = await this.access.resolveTargetPatient(
       actorUserId,
@@ -56,6 +67,7 @@ export class PrescriptionsService {
       this.prisma.prescription.count({ where }),
       this.prisma.prescription.findMany({
         where,
+        include: PRESCRIPTION_INCLUDE,
         orderBy: { issuedAt: 'desc' },
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
@@ -65,7 +77,7 @@ export class PrescriptionsService {
     return {
       patientId: target.id,
       result: {
-        items: rows.map((row) => this.toSummary(row)),
+        items: rows.map((row) => this.toSummary(row, locale)),
         page: query.page,
         pageSize: query.pageSize,
         total,
@@ -77,6 +89,7 @@ export class PrescriptionsService {
     actorUserId: string,
     prescriptionId: string,
     requestedPatientId?: string,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId: string; item: PrescriptionDetail }> {
     if (requestedPatientId) {
       await this.access.resolveTargetPatient(actorUserId, requestedPatientId, 'prescriptions');
@@ -88,6 +101,7 @@ export class PrescriptionsService {
         deletedAt: null,
         ...(requestedPatientId ? { patientId: requestedPatientId } : {}),
       },
+      include: PRESCRIPTION_INCLUDE,
     });
     if (!row) {
       throw this.notFound();
@@ -107,7 +121,7 @@ export class PrescriptionsService {
     return {
       patientId: target.id,
       item: {
-        ...this.toSummary(row),
+        ...this.toSummary(row, locale),
         notes,
         medications,
       },
@@ -151,14 +165,22 @@ export class PrescriptionsService {
     }
   }
 
-  private toSummary(row: Prescription): PrescriptionSummary {
+  private toSummary(
+    row: PrescriptionWithDept,
+    locale: SupportedLocale = 'tr',
+  ): PrescriptionSummary {
     const parsed = storedPrescriptionPayloadSchema.safeParse(row.items);
+    const rawDept = parsed.success ? parsed.data.departmentName : null;
+    const deptSlug = row.doctor?.department?.slug;
+    const localizedDept =
+      deptSlug && rawDept ? localizeDepartmentName(deptSlug, rawDept, locale) : rawDept;
+
     return {
       id: row.id,
       patientId: row.patientId,
       issuedAt: row.issuedAt.toISOString(),
       doctorName: parsed.success ? parsed.data.doctorName : null,
-      departmentName: parsed.success ? parsed.data.departmentName : null,
+      departmentName: localizedDept,
       medicationCount: parsed.success ? parsed.data.medications.length : 0,
     };
   }

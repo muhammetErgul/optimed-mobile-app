@@ -20,8 +20,10 @@ import {
   type Paginated,
   type QuoteCartItem,
   type QuoteResponse,
+  type SupportedLocale,
 } from '@optimed/shared';
 import { CurrentUser } from '../common/current-user.decorator';
+import { RequestLocale } from '../common/request-locale.decorator';
 import type { AuthUser } from '../common/request.types';
 import { CampaignsService } from './campaigns.service';
 
@@ -51,8 +53,9 @@ export class CampaignsController {
   list(
     @CurrentUser() user: AuthUser,
     @Query() query: ListCampaignsQueryDto,
+    @RequestLocale() locale: SupportedLocale,
   ): Promise<Paginated<CampaignItem>> {
-    return this.campaigns.listVisibleForUser(user.id, query);
+    return this.campaigns.listVisibleForUser(user.id, query, locale);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -60,8 +63,12 @@ export class CampaignsController {
     summary: 'Verilen hizmet/sepet için uygulanabilir kampanya indirimlerini hesaplar',
   })
   @Post('quote')
-  quote(@CurrentUser() user: AuthUser, @Body() body: CalculateQuoteDto): Promise<QuoteResponse> {
-    return this.campaigns.calculateQuote(user.id, body);
+  quote(
+    @CurrentUser() user: AuthUser,
+    @Body() body: CalculateQuoteDto,
+    @RequestLocale() locale: SupportedLocale,
+  ): Promise<QuoteResponse> {
+    return this.campaigns.calculateQuote(user.id, body, locale);
   }
 
   @ApiOperation({ summary: 'Tekil kampanya detayını getirir' })
@@ -69,7 +76,8 @@ export class CampaignsController {
   getOne(
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @RequestLocale() locale: SupportedLocale,
   ): Promise<CampaignItem> {
-    return this.campaigns.getVisibleById(user.id, id);
+    return this.campaigns.getVisibleById(user.id, id, locale);
   }
 }

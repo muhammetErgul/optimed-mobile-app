@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
-const ICON_SIZE = 22;
-const BADGE_SIZE = 44;
+const ICON_SIZE = 19;
+const BADGE_SIZE = 38;
 
 interface QuickTileProps {
   title: string;
@@ -38,7 +38,13 @@ function QuickTile({ title, icon, iconBg, iconColor, hint, onPress }: QuickTileP
       <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
         <Ionicons name={icon} size={ICON_SIZE} color={iconColor} />
       </View>
-      <Text bold tone="brand" style={{ flex: 1 }} numberOfLines={2}>
+      <Text
+        variant="caption"
+        bold
+        tone="brand"
+        style={{ flex: 1, fontSize: 13, lineHeight: 17 }}
+        numberOfLines={2}
+      >
         {title}
       </Text>
     </Pressable>
@@ -119,11 +125,11 @@ const styles = StyleSheet.create({
   },
   tile: {
     flex: 1,
-    minHeight: Math.max(76, MIN_TOUCH_TARGET),
+    minHeight: Math.max(70, MIN_TOUCH_TARGET),
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.sm + 4,
     borderRadius: radius.xl,
     borderWidth: 1,

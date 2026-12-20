@@ -82,12 +82,17 @@ export function UpcomingAppointmentBanner() {
       </View>
 
       <View style={styles.doctorRow}>
-        <AvatarCircle name={doctorName} size={48} variant="primary" />
+        <AvatarCircle
+          name={doctorName}
+          photoUrl={upcoming.doctor?.photoUrl}
+          size={48}
+          variant="primary"
+        />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text bold tone="brand">
+          <Text bold tone="brand" numberOfLines={2}>
             {doctorName}
           </Text>
-          <Text variant="caption" tone="secondary">
+          <Text variant="caption" tone="secondary" numberOfLines={1}>
             {upcoming.department.name}
           </Text>
         </View>
@@ -139,6 +144,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   detailPill: {
+    flexShrink: 0,
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,

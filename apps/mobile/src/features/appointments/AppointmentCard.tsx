@@ -83,7 +83,12 @@ export function AppointmentCard({
       </View>
 
       <View style={styles.doctorRow}>
-        <AvatarCircle name={doctorLabel} size={50} variant="primary" />
+        <AvatarCircle
+          name={doctorLabel}
+          photoUrl={appointment.doctor?.photoUrl}
+          size={50}
+          variant="primary"
+        />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyLarge" bold tone="brand">
             {doctorLabel}
@@ -115,7 +120,7 @@ export function AppointmentCard({
           accessibilityLabel={t('appointments.directionsButton')}
           onPress={openDirections}
           style={({ pressed }) => [
-            styles.directionsBtn,
+            styles.actionBtn,
             {
               borderColor: colors.info,
               backgroundColor: colors.surface,
@@ -124,7 +129,7 @@ export function AppointmentCard({
           ]}
         >
           <Ionicons name="navigate-outline" size={16} color={colors.info} />
-          <Text variant="caption" bold style={{ color: colors.info }}>
+          <Text variant="caption" bold numberOfLines={1} style={{ color: colors.info }}>
             {t('appointments.directionsButton')}
           </Text>
         </Pressable>
@@ -135,7 +140,7 @@ export function AppointmentCard({
             accessibilityLabel={t('appointments.triageButton')}
             onPress={() => onTriage(appointment)}
             style={({ pressed }) => [
-              styles.triageBtn,
+              styles.actionBtn,
               {
                 borderColor: colors.primary,
                 backgroundColor: colors.primaryLight,
@@ -144,7 +149,7 @@ export function AppointmentCard({
             ]}
           >
             <Ionicons name="document-text-outline" size={16} color={colors.primary} />
-            <Text variant="caption" bold style={{ color: colors.primary }}>
+            <Text variant="caption" bold numberOfLines={1} style={{ color: colors.primary }}>
               {t('appointments.triageButton')}
             </Text>
           </Pressable>
@@ -156,7 +161,7 @@ export function AppointmentCard({
             accessibilityLabel={t('appointments.telehealthButton')}
             onPress={() => onTelehealth(appointment)}
             style={({ pressed }) => [
-              styles.triageBtn,
+              styles.actionBtn,
               {
                 borderColor: colors.info,
                 backgroundColor: colors.infoLight,
@@ -165,7 +170,7 @@ export function AppointmentCard({
             ]}
           >
             <Ionicons name="videocam-outline" size={16} color={colors.info} />
-            <Text variant="caption" bold style={{ color: colors.info }}>
+            <Text variant="caption" bold numberOfLines={1} style={{ color: colors.info }}>
               {t('appointments.telehealthButton')}
             </Text>
           </Pressable>
@@ -178,11 +183,16 @@ export function AppointmentCard({
             disabled={cancelling}
             onPress={askCancel}
             style={({ pressed }) => [
-              styles.cancelBtn,
-              { opacity: cancelling ? 0.5 : pressed ? 0.75 : 1 },
+              styles.actionBtn,
+              {
+                borderColor: colors.error,
+                backgroundColor: colors.surface,
+                opacity: cancelling ? 0.5 : pressed ? 0.75 : 1,
+              },
             ]}
           >
-            <Text variant="caption" bold tone="error">
+            <Ionicons name="close-circle-outline" size={16} color={colors.error} />
+            <Text variant="caption" bold numberOfLines={1} tone="error">
               {t('appointments.cancelButton')}
             </Text>
           </Pressable>
@@ -215,24 +225,17 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    alignItems: 'stretch',
     gap: spacing.sm,
     borderTopWidth: 1,
     paddingTop: spacing.sm,
     marginTop: spacing.xs,
   },
-  directionsBtn: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-  },
-  triageBtn: {
+  actionBtn: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 124,
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
@@ -241,11 +244,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
-  },
-  cancelBtn: {
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

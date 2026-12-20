@@ -25,6 +25,8 @@ export const doctorSchema = z.object({
   fullName: z.string().min(1),
   title: z.string().nullable(),
   bio: z.string().nullable(),
+  photoUrl: z.string().nullable().default(null),
+  profileUrl: z.string().nullable().default(null),
 });
 export type DoctorItem = z.infer<typeof doctorSchema>;
 
@@ -37,6 +39,6 @@ export type DepartmentsQuery = z.infer<typeof departmentsQuerySchema>;
 export const doctorsQuerySchema = paginationQuerySchema.extend({
   hospitalId: z.string().uuid('Geçerli bir hastane seçin.').optional(),
   departmentId: z.string().uuid('Geçerli bir bölüm seçin.').optional(),
-  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type DoctorsQuery = z.infer<typeof doctorsQuerySchema>;

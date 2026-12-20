@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { translationsMapSchema } from './i18n';
 import { paginationQuerySchema } from './pagination';
 
 export const DISCOUNT_EFFECT_TYPES = ['percent', 'amount'] as const;
@@ -159,6 +160,7 @@ export const createCampaignSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'Slug yalnızca küçük harf, rakam ve tire içerebilir.'),
   title: z.string().trim().min(2).max(160),
   description: z.string().trim().max(1000).nullable().optional(),
+  translations: translationsMapSchema.nullable().optional(),
   imageUrl: z.string().url().nullable().optional(),
   hospitalId: z.string().uuid().nullable().optional(),
   organizationId: z.string().uuid().nullable().optional(),

@@ -41,6 +41,9 @@ const styles = StyleSheet.create({
       android: {
         elevation: 2,
       },
+      web: {
+        boxShadow: '0px 2px 10px rgba(0, 21, 138, 0.05)',
+      },
       default: {},
     }),
   },

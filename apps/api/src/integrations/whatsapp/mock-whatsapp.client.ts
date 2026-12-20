@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   WHATSAPP_UNITS,
+  buildLocalizedWhatsappMessage,
   buildWaMeUrl,
   sanitizeWhatsappPhoneDigits,
+  type SupportedLocale,
   type WhatsappUnitLink,
-  type WhatsappUnitName,
 } from '@optimed/shared';
 import { randomUUID } from 'node:crypto';
 import type { Env } from '../../config/env';
@@ -14,23 +15,6 @@ import type {
   WhatsappTemplateMessageInput,
   WhatsappTemplateMessageResult,
 } from './whatsapp.client';
-
-const BRANCH_LABELS: Record<string, string> = {
-  cerkezkoy: 'Optimed Çerkezköy Hastanesi',
-  corlu: 'Optimed Çorlu Tıp Merkezi',
-  kapakli: 'Optimed Kapaklı Hastanesi',
-};
-
-const UNIT_MESSAGE_TEMPLATES: Record<WhatsappUnitName, string> = {
-  appointment: 'Merhaba, {{branch}} poliklinik randevu birimi hakkında bilgi almak istiyorum.',
-  results: 'Merhaba, {{branch}} tetkik ve rapor sonuç süreci hakkında bilgi almak istiyorum.',
-  checkup: 'Merhaba, {{branch}} Check-Up paketleri ve kampanyalar hakkında bilgi almak istiyorum.',
-  corporate:
-    'Merhaba, {{branch}} anlaşmalı kurumlar ve özel sağlık sigortası işlemleri hakkında danışmak istiyorum.',
-  international: 'Merhaba, {{branch}} uluslararası hasta birimi ile iletişime geçmek istiyorum.',
-  patient_rights:
-    'Merhaba, {{branch}} hasta iletişimi ve görüş/öneri birimi ile görüşmek istiyorum.',
-};
 
 export interface RedactedMockWhatsappRecord {
   messageId: string;
@@ -53,14 +37,13 @@ export class MockWhatsappClient implements WhatsappClient {
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
-  listUnitLinks(hospitalCode?: string | null): WhatsappUnitLink[] {
+  listUnitLinks(hospitalCode?: string | null, locale: SupportedLocale = 'tr'): WhatsappUnitLink[] {
     const rawContact = this.config.get('WHATSAPP_CONTACT_NUMBER', { infer: true });
     const phoneDigits = sanitizeWhatsappPhoneDigits(rawContact);
     const normalizedCode = hospitalCode?.trim().toLowerCase() ?? null;
-    const branchLabel = (normalizedCode && BRANCH_LABELS[normalizedCode]) ?? 'Optimed Sağlık Grubu';
 
     return WHATSAPP_UNITS.map((unit) => {
-      const defaultMessage = UNIT_MESSAGE_TEMPLATES[unit].replace('{{branch}}', branchLabel);
+      const defaultMessage = buildLocalizedWhatsappMessage(unit, normalizedCode, locale);
       return {
         unit,
         phoneDigits,

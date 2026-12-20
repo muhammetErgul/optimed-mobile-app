@@ -24,6 +24,7 @@ import {
   type PaginationQuery,
   type QueueCampaignNotificationInput,
   type QueueCampaignNotificationResponse,
+  type TranslationsMap,
   type UpdateCampaignInput,
 } from '@optimed/shared';
 import { Roles } from '../auth/roles.guard';
@@ -42,6 +43,7 @@ export class CreateCampaignDto implements CreateCampaignInput {
   slug!: string;
   title!: string;
   description?: string | null;
+  translations?: TranslationsMap | null;
   imageUrl?: string | null;
   hospitalId?: string | null;
   organizationId?: string | null;
@@ -55,6 +57,7 @@ export class UpdateCampaignDto implements UpdateCampaignInput {
   static readonly schema = updateCampaignSchema;
   title?: string;
   description?: string | null;
+  translations?: TranslationsMap | null;
   imageUrl?: string | null;
   hospitalId?: string | null;
   organizationId?: string | null;

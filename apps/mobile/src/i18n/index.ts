@@ -1,5 +1,6 @@
 import { initReactI18next } from 'react-i18next';
 import { LANGUAGE_PREF_KEY } from '@/constants/storage';
+import { queryClient } from '@/lib/queryClient';
 import { secureKv } from '@/services/secureKv';
 import {
   DEFAULT_LANGUAGE,
@@ -26,12 +27,14 @@ export {
 export async function setAppLanguage(language: SupportedLanguage): Promise<void> {
   await i18n.changeLanguage(language);
   await secureKv.setItem(LANGUAGE_PREF_KEY, language);
+  void queryClient.invalidateQueries();
 }
 
 export async function hydrateStoredLanguage(): Promise<void> {
   const stored = await secureKv.getItem(LANGUAGE_PREF_KEY);
   if (isSupportedLanguage(stored) && stored !== i18n.language) {
     await i18n.changeLanguage(stored);
+    void queryClient.invalidateQueries();
   }
 }
 

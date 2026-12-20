@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { translationsMapSchema } from './i18n';
 import { paginationQuerySchema } from './pagination';
 
 export const CONTENT_CATEGORIES = [
@@ -63,6 +64,7 @@ export const createContentPostSchema = z.object({
   category: contentCategorySchema,
   title: z.string().trim().min(3).max(160),
   body: z.string().trim().max(4000).nullable().optional(),
+  translations: translationsMapSchema.nullable().optional(),
   imageUrl: z.string().url().max(1024).nullable().optional(),
   status: contentStatusSchema.default('draft'),
 });
@@ -74,6 +76,7 @@ export const updateContentPostSchema = z
     category: contentCategorySchema.optional(),
     title: z.string().trim().min(3).max(160).optional(),
     body: z.string().trim().max(4000).nullable().optional(),
+    translations: translationsMapSchema.nullable().optional(),
     imageUrl: z.string().url().max(1024).nullable().optional(),
     status: contentStatusSchema.optional(),
   })

@@ -43,6 +43,8 @@ const doctor: DoctorItem = {
   fullName: 'Örnek Hekim',
   title: 'Dr.',
   bio: null,
+  photoUrl: null,
+  profileUrl: null,
 };
 const availableSlot: AppointmentSlot = {
   startsAt: '2026-12-17T09:00:00.000Z',

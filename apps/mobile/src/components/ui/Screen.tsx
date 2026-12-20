@@ -52,6 +52,6 @@ export function Screen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
-  unpaddedContent: { paddingBottom: spacing.xl },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl + spacing.sm },
+  unpaddedContent: { paddingBottom: spacing.xl + spacing.sm },
 });

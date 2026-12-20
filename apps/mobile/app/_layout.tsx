@@ -103,6 +103,7 @@ function AppGate() {
           <Stack.Screen name="organization/index" />
           <Stack.Screen name="hospitals/index" />
           <Stack.Screen name="hospitals/[code]" />
+          <Stack.Screen name="doctors/index" />
           <Stack.Screen name="notifications/index" />
           <Stack.Screen name="feed/index" />
           <Stack.Screen name="privacy/index" />

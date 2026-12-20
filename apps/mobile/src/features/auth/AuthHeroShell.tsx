@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { OptimedWordmark } from '@/components/OptimedWordmark';
 import { Card, Screen, Text } from '@/components/ui';
 import {
   isSupportedLanguage,
@@ -12,8 +13,7 @@ import {
 } from '@/i18n';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const OPTIMED_LOGO_LIGHT = require('../../../assets/images/logo-light.png') as number;
+// Auth hero uses OptimedWordmark for sharp rendering on both light and dark themes.
 
 interface Props {
   title: string;
@@ -82,13 +82,7 @@ export function AuthHeroShell({ title, subtitle, onBack, backLabel, children }: 
 
           <View style={styles.heroInner}>
             <View style={[styles.logoTile, { backgroundColor: colors.headerControlBg }]}>
-              <Image
-                source={OPTIMED_LOGO_LIGHT}
-                resizeMode="contain"
-                accessibilityRole="image"
-                accessibilityLabel={t('common.appName')}
-                style={styles.logo}
-              />
+              <OptimedWordmark size="lg" tone="light" align="center" subtitle="SAĞLIK GRUBU" />
             </View>
             <Text variant="caption" style={{ color: colors.primaryLight }}>
               {t('auth.heroSubtitle')}

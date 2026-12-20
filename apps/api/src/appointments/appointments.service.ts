@@ -8,12 +8,15 @@ import {
 import type { Prisma } from '@prisma/client';
 import {
   ERROR_CODES,
+  localizeDepartmentName,
+  localizeDoctorTitle,
   type AppointmentItem,
   type CreateAppointmentInput,
   type ListAppointmentsQuery,
   type Paginated,
   type SlotsQuery,
   type SlotsResponse,
+  type SupportedLocale,
   type UpdateAppointmentInput,
 } from '@optimed/shared';
 import { CatalogService } from '../catalog/catalog.service';
@@ -85,6 +88,7 @@ export class AppointmentsService {
   async listMine(
     userId: string,
     query: ListAppointmentsQuery,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId?: string; result: Paginated<AppointmentItem> }> {
     const patient = await this.patientAccess.resolveTargetPatient(
       userId,
@@ -117,7 +121,7 @@ export class AppointmentsService {
     return {
       patientId: patient.id,
       result: {
-        items: rows.map((row) => this.toItem(row)),
+        items: rows.map((row) => this.toItem(row, locale)),
         page: query.page,
         pageSize: query.pageSize,
         total,
@@ -129,6 +133,7 @@ export class AppointmentsService {
     userId: string,
     appointmentId: string,
     requestedPatientId?: string,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId: string; item: AppointmentItem }> {
     const patient = await this.patientAccess.resolveTargetPatient(
       userId,
@@ -151,13 +156,14 @@ export class AppointmentsService {
         message: 'Randevu bulunamadı.',
       });
     }
-    return { patientId: patient.id, item: this.toItem(appointment) };
+    return { patientId: patient.id, item: this.toItem(appointment, locale) };
   }
 
   async create(
     userId: string,
     input: CreateAppointmentInput,
     headerIdempotencyKey?: string,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId: string; item: AppointmentItem; replayed: boolean }> {
     const patient = await this.prisma.patient.findFirst({
       where: { userId, deletedAt: null },
@@ -183,7 +189,7 @@ export class AppointmentsService {
             message: 'İstek anahtarı başka bir işlemle çakıştı.',
           });
         }
-        return { patientId: patient.id, item: this.toItem(existing), replayed: true };
+        return { patientId: patient.id, item: this.toItem(existing, locale), replayed: true };
       }
     }
 
@@ -254,13 +260,14 @@ export class AppointmentsService {
       include: APPOINTMENT_INCLUDE,
     });
 
-    return { patientId: patient.id, item: this.toItem(created), replayed: false };
+    return { patientId: patient.id, item: this.toItem(created, locale), replayed: false };
   }
 
   async reschedule(
     userId: string,
     appointmentId: string,
     input: UpdateAppointmentInput,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId: string; item: AppointmentItem }> {
     const { patient, appointment } = await this.findOwnedOrThrow(userId, appointmentId);
     if (appointment.status === 'cancelled') {
@@ -332,12 +339,13 @@ export class AppointmentsService {
       include: APPOINTMENT_INCLUDE,
     });
 
-    return { patientId: patient.id, item: this.toItem(updated) };
+    return { patientId: patient.id, item: this.toItem(updated, locale) };
   }
 
   async cancel(
     userId: string,
     appointmentId: string,
+    locale: SupportedLocale = 'tr',
   ): Promise<{ patientId: string; item: AppointmentItem }> {
     const { patient, appointment } = await this.findOwnedOrThrow(userId, appointmentId);
     if (appointment.status === 'cancelled') {
@@ -356,7 +364,7 @@ export class AppointmentsService {
       data: { status: 'cancelled', cancelledAt: new Date() },
       include: APPOINTMENT_INCLUDE,
     });
-    return { patientId: patient.id, item: this.toItem(updated) };
+    return { patientId: patient.id, item: this.toItem(updated, locale) };
   }
 
   private async findOwnedOrThrow(userId: string, appointmentId: string) {
@@ -408,7 +416,7 @@ export class AppointmentsService {
     return matched.hbysPatientId;
   }
 
-  private toItem(row: AppointmentWithRelations): AppointmentItem {
+  private toItem(row: AppointmentWithRelations, locale: SupportedLocale = 'tr'): AppointmentItem {
     return {
       id: row.id,
       patientId: row.patientId,
@@ -424,13 +432,14 @@ export class AppointmentsService {
       department: {
         id: row.department.id,
         slug: row.department.slug,
-        name: row.department.name,
+        name: localizeDepartmentName(row.department.slug, row.department.name, locale),
       },
       doctor: row.doctor
         ? {
             id: row.doctor.id,
             fullName: row.doctor.fullName,
-            title: row.doctor.title,
+            title: localizeDoctorTitle(row.doctor.title, locale),
+            photoUrl: row.doctor.photoUrl,
           }
         : null,
     };

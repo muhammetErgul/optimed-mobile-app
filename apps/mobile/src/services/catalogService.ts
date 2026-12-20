@@ -19,7 +19,7 @@ export function fetchHospitals(): Promise<Paginated<HospitalItem>> {
 }
 
 export function fetchDepartments(hospitalId: string): Promise<Paginated<DepartmentItem>> {
-  const qs = new URLSearchParams({ hospitalId, page: '1', pageSize: '50' }).toString();
+  const qs = new URLSearchParams({ hospitalId, page: '1', pageSize: '100' }).toString();
   return api.get(`/v1/departments?${qs}`, { auth: false, schema: departmentsPageSchema });
 }
 
@@ -33,5 +33,15 @@ export function fetchDoctors(
     page: '1',
     pageSize: '50',
   }).toString();
+  return api.get(`/v1/doctors?${qs}`, { auth: false, schema: doctorsPageSchema });
+}
+
+export function fetchAllDoctors(
+  hospitalId?: string | null,
+  pageSize: number = 200,
+): Promise<Paginated<DoctorItem>> {
+  const params: Record<string, string> = { page: '1', pageSize: String(pageSize) };
+  if (hospitalId) params.hospitalId = hospitalId;
+  const qs = new URLSearchParams(params).toString();
   return api.get(`/v1/doctors?${qs}`, { auth: false, schema: doctorsPageSchema });
 }

@@ -116,8 +116,8 @@ export function HomeHeroHeader() {
           </View>
 
           <View style={styles.greetingBlock}>
-            <Text variant="caption" style={{ color: colors.primaryLight }}>
-              {t('home.welcomeSmall')}
+            <Text variant="caption" bold style={{ color: colors.primaryLight }}>
+              {`${t('home.welcomeSmall')} · ${t('home.slogan')}`}
             </Text>
             <Text variant="title" bold style={{ color: colors.textOnPrimary }}>
               {greeting}
@@ -141,6 +141,59 @@ export function HomeHeroHeader() {
               {t('home.searchPlaceholder')}
             </Text>
           </Pressable>
+
+          <View style={[styles.quickDock, { backgroundColor: colors.surface }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.quickAppointment')}
+              onPress={() => router.push('/appointments/new')}
+              style={({ pressed }) => [styles.dockHalf, { opacity: pressed ? 0.8 : 1 }]}
+            >
+              <View style={[styles.dockIcon, { backgroundColor: colors.accentLight }]}>
+                <Ionicons name="calendar" size={18} color={colors.accent} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  variant="caption"
+                  bold
+                  numberOfLines={1}
+                  style={{ color: colors.accent, fontSize: 12, lineHeight: 15 }}
+                >
+                  {t('home.quickAppointment')}
+                </Text>
+                <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 10 }}>
+                  {t('home.quickAppointmentSub')}
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.dockDivider, { backgroundColor: colors.border }]} />
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.quickResults')}
+              onPress={() => router.navigate('/results')}
+              style={({ pressed }) => [styles.dockHalf, { opacity: pressed ? 0.8 : 1 }]}
+            >
+              <View style={[styles.dockIcon, { backgroundColor: colors.primaryLight }]}>
+                <Ionicons name="flask-outline" size={18} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  variant="caption"
+                  bold
+                  numberOfLines={1}
+                  tone="brand"
+                  style={{ fontSize: 12, lineHeight: 15 }}
+                >
+                  {t('home.quickResults')}
+                </Text>
+                <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 10 }}>
+                  {t('home.quickResultsSub')}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
         </View>
       </SafeAreaView>
     </View>
@@ -162,10 +215,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   logo: {
-    width: 142,
-    height: 26,
+    width: 126,
+    height: 24,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -206,5 +260,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  quickDock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: spacing.xs,
+  },
+  dockHalf: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.xs + 2,
+  },
+  dockIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockDivider: {
+    width: 1,
+    height: 32,
   },
 });

@@ -16,9 +16,11 @@ import {
   type ContentPostItem,
   type ListContentPostsQuery,
   type Paginated,
+  type SupportedLocale,
   type ToggleReactionResponse,
 } from '@optimed/shared';
 import { CurrentUser } from '../common/current-user.decorator';
+import { RequestLocale } from '../common/request-locale.decorator';
 import { Audited, type AuthUser } from '../common/request.types';
 import { ContentService } from './content.service';
 
@@ -45,8 +47,9 @@ export class ContentController {
   list(
     @CurrentUser() user: AuthUser,
     @Query() query: ListContentPostsQueryDto,
+    @RequestLocale() locale: SupportedLocale,
   ): Promise<Paginated<ContentPostItem>> {
-    return this.content.listPublished(user.id, query);
+    return this.content.listPublished(user.id, query, locale);
   }
 
   @ApiOperation({ summary: 'Tekil yayınlanmış sağlık içeriğinin detayını döner' })
@@ -54,8 +57,9 @@ export class ContentController {
   getOne(
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @RequestLocale() locale: SupportedLocale,
   ): Promise<ContentPostItem> {
-    return this.content.getPublishedById(user.id, id);
+    return this.content.getPublishedById(user.id, id, locale);
   }
 
   @Audited({ action: 'content_post.like', resourceType: 'content_post' })

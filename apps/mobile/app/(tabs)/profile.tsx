@@ -3,12 +3,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { upsertPatientProfileSchema } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
 import { Button, Card, ErrorState, Input, Screen, Skeleton, Text } from '@/components/ui';
 import { APP_VERSION } from '@/constants/config';
+import { OPTIMED_SOCIAL_LINKS } from '@/constants/optimedBrand';
 import { useLogout } from '@/features/auth/useAuth';
 import { OrganizationPortalBanner } from '@/features/organizations/OrganizationPortalBanner';
 import { useAccessiblePatients } from '@/features/results/useClinicalData';
@@ -324,6 +325,11 @@ export default function ProfileScreen() {
           onPress={() => router.push('/privacy')}
         />
         <ProfileMenuItem
+          icon="people-outline"
+          label={t('doctors.profileMenu')}
+          onPress={() => router.push('/doctors')}
+        />
+        <ProfileMenuItem
           icon="location-outline"
           label={t('profile.menuHospitals')}
           onPress={() => router.push('/hospitals')}
@@ -370,6 +376,7 @@ export default function ProfileScreen() {
                   <Text
                     variant="caption"
                     bold
+                    numberOfLines={1}
                     style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
                   >
                     {opt.label}
@@ -427,6 +434,32 @@ export default function ProfileScreen() {
         onPress={confirmLogout}
         loading={logout.isPending}
       />
+
+      <View style={styles.socialSection}>
+        <Text variant="caption" bold tone="secondary" style={{ textAlign: 'center' }}>
+          {t('profile.socialHeading')}
+        </Text>
+        <View style={styles.socialRow}>
+          {OPTIMED_SOCIAL_LINKS.map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="link"
+              accessibilityLabel={item.label}
+              onPress={() => void Linking.openURL(item.url)}
+              style={({ pressed }) => [
+                styles.socialCircle,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <Ionicons name={item.icon} size={19} color={colors.primary} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
 
       <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
         {t('profile.version', { version: APP_VERSION })}
@@ -513,6 +546,7 @@ const styles = StyleSheet.create({
   langChip: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -530,6 +564,24 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  socialSection: {
+    gap: spacing.xs,
+    alignItems: 'center',
+  },
+  socialRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  socialCircle: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

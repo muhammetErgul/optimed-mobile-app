@@ -1,4 +1,5 @@
 export * from './health';
+export * from './i18n';
 export * from './phone';
 export * from './auth';
 export * from './consent';

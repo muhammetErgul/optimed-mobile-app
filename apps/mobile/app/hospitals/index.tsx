@@ -3,7 +3,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { localizeHospitalTitle, resolveLocale } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
+import { OptimedIntroVideoCard } from '@/components/OptimedIntroVideoCard';
 import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
 import {
   buildHospitalMapsUrl,
@@ -17,7 +19,8 @@ import { useHospitalStore } from '@/store/hospitalStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 export default function HospitalsDirectoryScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const activeLocale = resolveLocale(i18n.language);
   const { colors } = useTheme();
   const router = useRouter();
   const [search, setSearch] = useState('');
@@ -59,28 +62,32 @@ export default function HospitalsDirectoryScreen() {
 
       <WhatsappContactBanner />
 
-      {branches.map((branch) => (
-        <Card key={branch.code} style={styles.branchCard}>
-          <View style={[styles.heroBanner, { backgroundColor: colors.primary }]}>
-            <Image
-              source={HOSPITAL_IMAGES[branch.code]}
-              resizeMode="cover"
-              accessibilityRole="image"
-              accessibilityLabel={branch.title}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={[styles.districtPill, { backgroundColor: colors.surface }]}>
-              <Ionicons name="location-sharp" size={13} color={colors.info} />
-              <Text variant="caption" bold tone="brand">
-                {branch.district}
-              </Text>
-            </View>
-          </View>
+      <OptimedIntroVideoCard compact />
 
-          <View style={styles.cardBody}>
-            <Text variant="subtitle" bold tone="brand">
-              {branch.title}
-            </Text>
+      {branches.map((branch) => {
+        const branchTitle = localizeHospitalTitle(branch.code, branch.title, activeLocale);
+        return (
+          <Card key={branch.code} style={styles.branchCard}>
+            <View style={[styles.heroBanner, { backgroundColor: colors.primary }]}>
+              <Image
+                source={HOSPITAL_IMAGES[branch.code]}
+                resizeMode="cover"
+                accessibilityRole="image"
+                accessibilityLabel={branchTitle}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={[styles.districtPill, { backgroundColor: colors.surface }]}>
+                <Ionicons name="location-sharp" size={13} color={colors.info} />
+                <Text variant="caption" bold tone="brand">
+                  {branch.district}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.cardBody}>
+              <Text variant="subtitle" bold tone="brand">
+                {branchTitle}
+              </Text>
 
             <View style={styles.addressRow}>
               <Ionicons name="location-outline" size={16} color={colors.textSecondary} />
@@ -89,10 +96,24 @@ export default function HospitalsDirectoryScreen() {
               </Text>
             </View>
 
+            <View style={styles.addressRow}>
+              <Ionicons name="call-outline" size={15} color={colors.info} />
+              <Text variant="caption" bold style={{ color: colors.info }}>
+                {branch.phoneDisplay}
+              </Text>
+              <Text variant="caption" tone="secondary">
+                {`· ${branch.email}`}
+              </Text>
+            </View>
+
             <View style={styles.badgesRow}>
               {branch.hasEmergency247 ? (
                 <Badge label={t('hospitals.emergency247')} tone="success" icon="time-outline" />
               ) : null}
+              {branch.accreditation ? (
+                <Badge label={branch.accreditation} tone="accent" icon="ribbon-outline" />
+              ) : null}
+              <Badge label={`${branch.areaLabel} · ${branch.bedsCount}`} tone="info" icon="bed-outline" />
               <Text variant="caption" tone="secondary">
                 {t('hospitals.clinicHours', { hours: branch.clinicHours })}
               </Text>
@@ -137,7 +158,8 @@ export default function HospitalsDirectoryScreen() {
             />
           </View>
         </Card>
-      ))}
+        );
+      })}
     </Screen>
   );
 }

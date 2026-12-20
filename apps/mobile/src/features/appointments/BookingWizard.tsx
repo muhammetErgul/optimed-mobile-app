@@ -29,12 +29,14 @@ function OptionRow({
   title,
   subtitle,
   avatarName,
+  avatarPhotoUrl,
   leadingIcon,
   onPress,
 }: {
   title: string;
   subtitle?: string | null;
   avatarName?: string;
+  avatarPhotoUrl?: string | null;
   leadingIcon?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
 }) {
@@ -54,7 +56,7 @@ function OptionRow({
       ]}
     >
       {avatarName ? (
-        <AvatarCircle name={avatarName} size={46} variant="soft" />
+        <AvatarCircle name={avatarName} photoUrl={avatarPhotoUrl} size={46} variant="soft" />
       ) : leadingIcon ? (
         <View style={[styles.iconTile, { backgroundColor: colors.infoLight }]}>
           <Ionicons name={leadingIcon} size={20} color={colors.info} />
@@ -121,10 +123,17 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
     }
     selectGlobalHospital(matched.code, matched.id);
     setHospital(matched);
-    setSelectedDate(prefill.date);
+    setSelectedDate(prefill.date || (days[0]?.isoDate ?? ''));
     setStep('department');
     setPrefillStage('department');
-  }, [hospitalsQuery.data, prefill?.hospitalId, prefill?.date, prefillStage, selectGlobalHospital]);
+  }, [
+    hospitalsQuery.data,
+    prefill?.hospitalId,
+    prefill?.date,
+    prefillStage,
+    selectGlobalHospital,
+    days,
+  ]);
 
   useEffect(() => {
     if (prefillStage !== 'department' || !prefill?.departmentId || !departmentsQuery.data) return;
@@ -250,6 +259,7 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
                 title={display}
                 subtitle={`${department.name} · ${hospital.name}`}
                 avatarName={display}
+                avatarPhotoUrl={item.photoUrl}
                 onPress={() => {
                   setDoctor(item);
                   setSlot(null);

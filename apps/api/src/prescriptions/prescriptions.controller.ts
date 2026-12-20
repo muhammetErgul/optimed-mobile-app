@@ -8,9 +8,11 @@ import {
   type PatientScopeQuery,
   type PrescriptionDetail,
   type PrescriptionSummary,
+  type SupportedLocale,
 } from '@optimed/shared';
 import { HealthConsentGuard } from '../consents/health-consent.guard';
 import { CurrentUser } from '../common/current-user.decorator';
+import { RequestLocale } from '../common/request-locale.decorator';
 import { Audited, type AuthedRequest, type AuthUser } from '../common/request.types';
 import { PrescriptionsService } from './prescriptions.service';
 
@@ -39,10 +41,11 @@ export class PrescriptionsController {
   async list(
     @CurrentUser() user: AuthUser,
     @Query() query: ListPrescriptionsQueryDto,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<Paginated<PrescriptionSummary>> {
     req.auditPatientId = query.patientId;
-    const { patientId, result } = await this.prescriptions.list(user.id, query);
+    const { patientId, result } = await this.prescriptions.list(user.id, query, locale);
     req.auditPatientId = patientId ?? query.patientId;
     return result;
   }
@@ -54,10 +57,16 @@ export class PrescriptionsController {
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: PrescriptionScopeQueryDto,
+    @RequestLocale() locale: SupportedLocale,
     @Req() req: AuthedRequest,
   ): Promise<PrescriptionDetail> {
     req.auditPatientId = query.patientId;
-    const { patientId, item } = await this.prescriptions.getOne(user.id, id, query.patientId);
+    const { patientId, item } = await this.prescriptions.getOne(
+      user.id,
+      id,
+      query.patientId,
+      locale,
+    );
     req.auditPatientId = patientId;
     return item;
   }

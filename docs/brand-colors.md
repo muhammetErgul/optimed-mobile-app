@@ -14,8 +14,21 @@ Kaynak: `https://optimed.com.tr/` canlı DOM (`getComputedStyle`, masaüstü ve 
 | `#61667F` | `textSecondary` | `.aciklama li`, `#footer .alt .copy` | İkincil/açıklama metinleri ("Anında randevu al", "Laboratuvar sonuçları") |
 | `#EA0005` | `error` | `--kirmizi` | Hata/uyarı rengi |
 
-## Doğrulanan Diğer Görsel Kurallar
-- **Logo:** `logolight-1765893911-1_1769434096.png` (`1280×237` şeffaf PNG) — `#00158A` üst bar üzerinde beyaz `OPTİMED` harfleri + `#FE5100` turuncu vurgu.
+## Doğrulanan Diğer Görsel Kurallar & Canlı Varlıklar (`optimed.com.tr`)
+- **Logo (koyu zemin):** `https://optimed.com.tr/app/Images/logolight-1765893911-1_1769434096.png` (`1280×237` şeffaf PNG) — `#00158A` üst bar üzerinde beyaz `OPTİMED` harfleri + `#FE5100` turuncu vurgu.
+- **Logo (açık zemin SVG):** `https://optimed.com.tr/app/Images/logodark_1750592843.svg` (`209×34`).
+- **Marka Sloganı:** `Sağlığınız Güvende`
+- **Ortak Çağrı Merkezi:** `+90 (282) 726 05 55` · E-posta: `info@optimed.com.tr`
+- **Resmi Google Maps Bağlantıları:**
+  - Çerkezköy (17.000 m², 179 yatak): `https://maps.app.goo.gl/UwG5L7KZEftKMBRq7`
+  - Çorlu (8.000 m², 75 yatak, TÜSKA Altın Akreditasyon · AACI): `https://maps.app.goo.gl/fXtEygJgNgVvmcA89`
+  - Kapaklı (9.000 m², 75 yatak): `https://maps.app.goo.gl/oG8iwWGaPue3XFnQ9`
+- **Sosyal Medya Kanalları:**
+  - Instagram: `https://www.instagram.com/optimedsaglik/`
+  - Facebook: `https://www.facebook.com/optimed`
+  - YouTube: `https://www.youtube.com/user/OptimedSH`
+  - LinkedIn: `https://tr.linkedin.com/company/optimed-saglik-hizmetleri`
+  - X: `https://x.com/optimedsh`
 - **Köşe yarıçapları:** Kartlar `16px` (`.wid1`) ve `20px` (`.item`), butonlar `30px` (`.btn`).
 - **Yazı tipi:** `Poppins, sans-serif` (doğrulandı; paket onayı alınana kadar sistem fontu kullanılıyor).
 - **Koyu tema:** Sitede koyu tema bulunmadığından `darkColors` değerleri `TODO: verify` olarak korunmuştur.

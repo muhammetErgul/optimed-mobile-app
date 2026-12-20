@@ -223,3 +223,20 @@ test('stays signed in when the refresh call fails because of the network', async
   await assert.rejects(api.get('/v1/x'), NetworkError);
   assert.equal(tokens.snapshot().refresh, 'refresh-token-value-1-0123456789');
 });
+
+test('forwards the active locale in the Accept-Language header', async () => {
+  const seenLocales: string[] = [];
+  const fetchFn: FetchFn = (_url, init) => {
+    seenLocales.push((init.headers as Record<string, string>)['Accept-Language'] ?? '');
+    return Promise.resolve(jsonResponse(200, { ok: true }));
+  };
+  const api = createApiClient({
+    baseUrl: BASE,
+    tokens: memoryTokens(),
+    getLocale: () => 'en',
+    onSessionExpired: () => undefined,
+    fetchFn,
+  });
+  await api.get('/v1/x', { auth: false, schema: okSchema });
+  assert.deepEqual(seenLocales, ['en']);
+});

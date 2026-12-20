@@ -1,14 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   ERROR_CODES,
   contentCategorySchema,
+  resolveLocalizedField,
   type AdminListContentPostsQuery,
   type ContentCategoryName,
   type ContentPostItem,
   type CreateContentPostInput,
   type ListContentPostsQuery,
   type Paginated,
+  type SupportedLocale,
   type ToggleReactionResponse,
   type UpdateContentPostInput,
 } from '@optimed/shared';
@@ -47,6 +49,7 @@ export class ContentService {
   async listPublished(
     userId: string,
     query: ListContentPostsQuery,
+    locale: SupportedLocale = 'tr',
   ): Promise<Paginated<ContentPostItem>> {
     const where: Prisma.ContentPostWhereInput = {
       deletedAt: null,
@@ -74,7 +77,7 @@ export class ContentService {
     ]);
 
     const mapped = (rows as unknown as PostRowWithMeta[]).map((row) => {
-      const item = this.toItem(row);
+      const item = this.toItem(row, locale);
       return interestCategories.has(item.category) ? { ...item, personalized: true } : item;
     });
 
@@ -131,7 +134,11 @@ export class ContentService {
     return interests;
   }
 
-  async getPublishedById(userId: string, postId: string): Promise<ContentPostItem> {
+  async getPublishedById(
+    userId: string,
+    postId: string,
+    locale: SupportedLocale = 'tr',
+  ): Promise<ContentPostItem> {
     const row = await this.prisma.contentPost.findFirst({
       where: { id: postId, deletedAt: null, status: 'published' },
       include: buildPostInclude(userId),
@@ -142,7 +149,7 @@ export class ContentService {
         message: 'İçerik bulunamadı.',
       });
     }
-    return this.toItem(row as unknown as PostRowWithMeta);
+    return this.toItem(row as unknown as PostRowWithMeta, locale);
   }
 
   async setLike(userId: string, postId: string, active: boolean): Promise<ToggleReactionResponse> {
@@ -228,6 +235,14 @@ export class ContentService {
         category: input.category,
         title: input.title,
         body: input.body ?? null,
+        ...(input.translations !== undefined
+          ? {
+              translations:
+                input.translations === null
+                  ? Prisma.DbNull
+                  : (input.translations as Prisma.InputJsonObject),
+            }
+          : {}),
         imageUrl: input.imageUrl ?? null,
         status: input.status,
         publishedAt: input.status === 'published' ? new Date() : null,
@@ -266,6 +281,14 @@ export class ContentService {
         ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.body !== undefined ? { body: input.body } : {}),
+        ...(input.translations !== undefined
+          ? {
+              translations:
+                input.translations === null
+                  ? Prisma.DbNull
+                  : (input.translations as Prisma.InputJsonObject),
+            }
+          : {}),
         ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(transitioningToPublished ? { publishedAt: new Date() } : {}),
@@ -323,7 +346,7 @@ export class ContentService {
     }
   }
 
-  private toItem(row: PostRowWithMeta): ContentPostItem {
+  private toItem(row: PostRowWithMeta, locale: SupportedLocale = 'tr'): ContentPostItem {
     const parsedCat = contentCategorySchema.safeParse(row.category);
     const category = parsedCat.success ? parsedCat.data : 'genel_saglik';
 
@@ -333,8 +356,11 @@ export class ContentService {
       hospitalCode: row.hospital?.code ?? null,
       hospitalName: row.hospital?.name ?? null,
       category,
-      title: row.title,
-      body: row.body,
+      title: resolveLocalizedField(row.translations, locale, 'title', row.title),
+      body:
+        row.body !== null
+          ? resolveLocalizedField(row.translations, locale, 'body', row.body)
+          : null,
       imageUrl: row.imageUrl,
       status: row.status,
       publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,

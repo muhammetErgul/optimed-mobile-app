@@ -6,7 +6,12 @@ import {
   fetchDoctorSlots,
   fetchMyAppointments,
 } from '@/services/appointmentService';
-import { fetchDepartments, fetchDoctors, fetchHospitals } from '@/services/catalogService';
+import {
+  fetchAllDoctors,
+  fetchDepartments,
+  fetchDoctors,
+  fetchHospitals,
+} from '@/services/catalogService';
 import { fetchOwnProfile, saveOwnProfile } from '@/services/patientService';
 
 export const APPOINTMENT_KEYS = {
@@ -16,6 +21,8 @@ export const APPOINTMENT_KEYS = {
   departments: (hospitalId: string) => ['catalog', 'departments', hospitalId] as const,
   doctors: (hospitalId: string, departmentId: string) =>
     ['catalog', 'doctors', hospitalId, departmentId] as const,
+  allDoctors: (hospitalId: string | null) =>
+    ['catalog', 'doctors-directory', hospitalId ?? 'all'] as const,
   profile: ['patient', 'me'] as const,
 };
 
@@ -36,6 +43,14 @@ export function useDoctors(hospitalId: string | null, departmentId: string | nul
     queryKey: APPOINTMENT_KEYS.doctors(hospitalId ?? '', departmentId ?? ''),
     queryFn: () => fetchDoctors(hospitalId!, departmentId!),
     enabled: Boolean(hospitalId && departmentId),
+  });
+}
+
+export function useAllDoctors(hospitalId: string | null = null) {
+  return useQuery({
+    queryKey: APPOINTMENT_KEYS.allDoctors(hospitalId),
+    queryFn: () => fetchAllDoctors(hospitalId, 200),
+    staleTime: 5 * 60 * 1000,
   });
 }
 

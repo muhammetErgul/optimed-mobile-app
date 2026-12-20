@@ -1,26 +1,23 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { radius, useTheme } from '@/theme';
+import { extractInitials } from './avatarInitials';
+
+export { extractInitials } from './avatarInitials';
 
 interface Props {
   name: string;
   size?: number;
   variant?: 'primary' | 'soft' | 'muted';
+  photoUrl?: string | null;
 }
 
-export function extractInitials(rawName: string): string {
-  const cleaned = rawName.replace(/\b(Uzm\.|Op\.|Prof\.|Doç\.|Dr\.)\s*/gi, '').trim();
-  const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'OP';
-  if (parts.length === 1) return (parts[0]?.slice(0, 2) ?? 'OP').toUpperCase();
-  const first = parts[0]?.[0] ?? 'O';
-  const last = parts[parts.length - 1]?.[0] ?? 'P';
-  return `${first}${last}`.toUpperCase();
-}
-
-export function AvatarCircle({ name, size = 50, variant = 'primary' }: Props) {
+export function AvatarCircle({ name, size = 50, variant = 'primary', photoUrl }: Props) {
   const { colors } = useTheme();
+  const [imageFailed, setImageFailed] = useState(false);
   const initials = extractInitials(name);
+  const showPhoto = Boolean(photoUrl && !imageFailed);
 
   const bg =
     variant === 'primary' ? colors.primary : variant === 'soft' ? colors.infoLight : colors.border;
@@ -41,13 +38,25 @@ export function AvatarCircle({ name, size = 50, variant = 'primary' }: Props) {
           width: size,
           height: size,
           borderRadius: radius.pill,
-          backgroundColor: bg,
+          backgroundColor: showPhoto ? colors.background : bg,
+          borderWidth: showPhoto ? 1 : 0,
+          borderColor: colors.border,
+          overflow: 'hidden',
         },
       ]}
     >
-      <Text variant={size >= 56 ? 'subtitle' : 'body'} bold style={{ color: fg }}>
-        {initials}
-      </Text>
+      {showPhoto && photoUrl ? (
+        <Image
+          source={{ uri: photoUrl }}
+          resizeMode="cover"
+          onError={() => setImageFailed(true)}
+          style={styles.photo}
+        />
+      ) : (
+        <Text variant={size >= 56 ? 'subtitle' : 'body'} bold style={{ color: fg }}>
+          {initials}
+        </Text>
+      )}
     </View>
   );
 }
@@ -56,5 +65,9 @@ const styles = StyleSheet.create({
   circle: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
   },
 });

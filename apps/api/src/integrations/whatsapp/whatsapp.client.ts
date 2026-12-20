@@ -1,4 +1,4 @@
-import type { WhatsappUnitLink } from '@optimed/shared';
+import type { SupportedLocale, WhatsappUnitLink } from '@optimed/shared';
 
 export const WHATSAPP_CLIENT = Symbol('WHATSAPP_CLIENT');
 
@@ -19,6 +19,6 @@ export interface WhatsappTemplateMessageResult {
 
 export interface WhatsappClient {
   readonly name: string;
-  listUnitLinks(hospitalCode?: string | null): WhatsappUnitLink[];
+  listUnitLinks(hospitalCode?: string | null, locale?: SupportedLocale): WhatsappUnitLink[];
   sendTemplateMessage(input: WhatsappTemplateMessageInput): Promise<WhatsappTemplateMessageResult>;
 }

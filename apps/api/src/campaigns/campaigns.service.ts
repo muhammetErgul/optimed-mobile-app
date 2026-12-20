@@ -1,9 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   ERROR_CODES,
   appliedDiscountSchema,
   discountRuleConditionsSchema,
+  resolveLocalizedField,
   type CalculateQuoteInput,
   type CampaignItem,
   type CreateCampaignInput,
@@ -11,6 +12,7 @@ import {
   type Paginated,
   type PaginationQuery,
   type QuoteResponse,
+  type SupportedLocale,
   type UpdateCampaignInput,
 } from '@optimed/shared';
 import { z } from 'zod';
@@ -36,6 +38,7 @@ export class CampaignsService {
   async listVisibleForUser(
     userId: string,
     query: ListCampaignsQuery,
+    locale: SupportedLocale = 'tr',
   ): Promise<Paginated<CampaignItem>> {
     const now = new Date();
     const orgIds = await this.getVerifiedOrganizationIds(userId);
@@ -70,14 +73,18 @@ export class CampaignsService {
     ]);
 
     return {
-      items: rows.map((row) => this.toCampaignItem(row)),
+      items: rows.map((row) => this.toCampaignItem(row, locale)),
       page: query.page,
       pageSize: query.pageSize,
       total,
     };
   }
 
-  async getVisibleById(userId: string, campaignId: string): Promise<CampaignItem> {
+  async getVisibleById(
+    userId: string,
+    campaignId: string,
+    locale: SupportedLocale = 'tr',
+  ): Promise<CampaignItem> {
     const orgIds = await this.getVerifiedOrganizationIds(userId);
     const row = await this.prisma.campaign.findFirst({
       where: { id: campaignId, deletedAt: null, isActive: true },
@@ -86,10 +93,14 @@ export class CampaignsService {
     if (!row || (row.organizationId && !orgIds.includes(row.organizationId))) {
       throw this.notFound();
     }
-    return this.toCampaignItem(row);
+    return this.toCampaignItem(row, locale);
   }
 
-  async calculateQuote(userId: string, input: CalculateQuoteInput): Promise<QuoteResponse> {
+  async calculateQuote(
+    userId: string,
+    input: CalculateQuoteInput,
+    locale: SupportedLocale = 'tr',
+  ): Promise<QuoteResponse> {
     const now = new Date();
     const [patient, memberships, previousOrders, campaigns, hospital] = await Promise.all([
       this.prisma.patient.findFirst({ where: { userId, deletedAt: null } }),
@@ -147,7 +158,12 @@ export class CampaignsService {
         evaluatableRules.push({
           id: rule.id,
           campaignId: campaign.id,
-          campaignTitle: campaign.title,
+          campaignTitle: resolveLocalizedField(
+            campaign.translations,
+            locale,
+            'title',
+            campaign.title,
+          ),
           campaignIsActive: campaign.isActive,
           campaignHospitalId: campaign.hospitalId,
           campaignOrganizationId: campaign.organizationId,
@@ -221,6 +237,14 @@ export class CampaignsService {
         slug: input.slug,
         title: input.title,
         description: input.description ?? null,
+        ...(input.translations !== undefined
+          ? {
+              translations:
+                input.translations === null
+                  ? Prisma.DbNull
+                  : (input.translations as Prisma.InputJsonObject),
+            }
+          : {}),
         imageUrl: input.imageUrl ?? null,
         hospitalId: input.hospitalId ?? null,
         organizationId: input.organizationId ?? null,
@@ -263,6 +287,14 @@ export class CampaignsService {
         data: {
           ...(input.title !== undefined ? { title: input.title } : {}),
           ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.translations !== undefined
+            ? {
+                translations:
+                  input.translations === null
+                    ? Prisma.DbNull
+                    : (input.translations as Prisma.InputJsonObject),
+              }
+            : {}),
           ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
           ...(input.hospitalId !== undefined ? { hospitalId: input.hospitalId } : {}),
           ...(input.organizationId !== undefined ? { organizationId: input.organizationId } : {}),
@@ -321,12 +353,18 @@ export class CampaignsService {
     return rows.map((r) => r.organizationId);
   }
 
-  private toCampaignItem(row: CampaignWithRelations): CampaignItem {
+  private toCampaignItem(
+    row: CampaignWithRelations,
+    locale: SupportedLocale = 'tr',
+  ): CampaignItem {
     return {
       id: row.id,
       slug: row.slug,
-      title: row.title,
-      description: row.description,
+      title: resolveLocalizedField(row.translations, locale, 'title', row.title),
+      description:
+        row.description !== null
+          ? resolveLocalizedField(row.translations, locale, 'description', row.description)
+          : null,
       imageUrl: row.imageUrl,
       hospitalId: row.hospitalId,
       hospitalName: row.hospital?.name ?? null,

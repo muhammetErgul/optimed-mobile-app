@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SupportedLocale } from './i18n';
 
 export const CONSENT_TYPES = [
   'privacy_notice',
@@ -55,6 +56,69 @@ export const CONSENT_DOCUMENTS: Record<ConsentTypeName, ConsentDocument> = {
     text: PENDING_LEGAL_TEXT,
   },
 };
+
+const LOCALIZED_CONSENT_COPY: Record<
+  SupportedLocale,
+  {
+    pendingText: string;
+    titles: Record<ConsentTypeName, string>;
+  }
+> = {
+  tr: {
+    pendingText: PENDING_LEGAL_TEXT,
+    titles: {
+      privacy_notice: 'KVKK Aydınlatma Metni',
+      explicit_consent: 'Sağlık Verisi İşleme Açık Rıza Metni',
+      marketing: 'Pazarlama ve Kampanya İletişimi İzni',
+      analytics: 'Kullanım Analitiği İzni',
+    },
+  },
+  en: {
+    pendingText: 'TODO: Legal-approved text will be added here.',
+    titles: {
+      privacy_notice: 'KVKK Privacy Notice',
+      explicit_consent: 'Explicit Consent for Health Data Processing',
+      marketing: 'Marketing & Campaign Communications Permission',
+      analytics: 'Usage Analytics Permission',
+    },
+  },
+  ar: {
+    pendingText: 'قيد الإعداد: سيُضاف النص القانوني المعتمد لاحقاً.',
+    titles: {
+      privacy_notice: 'إشعار خصوصية البيانات الشخصية (KVKK)',
+      explicit_consent: 'الموافقة الصريحة على معالجة البيانات الصحية',
+      marketing: 'إذن رسائل التسويق والحملات',
+      analytics: 'إذن تحليلات الاستخدام',
+    },
+  },
+  bg: {
+    pendingText: 'TODO: Тук ще бъде добавен одобреният от правния отдел текст.',
+    titles: {
+      privacy_notice: 'Известие за поверителност (KVKK)',
+      explicit_consent: 'Изрично съгласие за обработка на здравни данни',
+      marketing: 'Съгласие за маркетинг и кампании',
+      analytics: 'Съгласие за аналитични данни',
+    },
+  },
+  ro: {
+    pendingText: 'TODO: Textul aprobat juridic va fi adăugat aici.',
+    titles: {
+      privacy_notice: 'Notificare de confidențialitate (KVKK)',
+      explicit_consent: 'Consimțământ explicit pentru prelucrarea datelor medicale',
+      marketing: 'Permisiune pentru marketing și campanii',
+      analytics: 'Permisiune pentru analiza utilizării',
+    },
+  },
+};
+
+export function getLocalizedConsentDocuments(locale: SupportedLocale = 'tr'): ConsentDocument[] {
+  const copy = LOCALIZED_CONSENT_COPY[locale] ?? LOCALIZED_CONSENT_COPY.tr;
+  return CONSENT_TYPES.map((type) => ({
+    ...CONSENT_DOCUMENTS[type],
+    title: copy.titles[type],
+    text: copy.pendingText,
+  }));
+}
 
 export const grantConsentSchema = z.object({
   type: consentTypeSchema,

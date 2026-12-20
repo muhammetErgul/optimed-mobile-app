@@ -44,6 +44,8 @@ export interface ApiClientOptions {
   tokens: TokenStore;
   /** Called when the refresh token is rejected: the user must sign in again. */
   onSessionExpired: () => void;
+  /** Optional provider for the HTTP Accept-Language header. */
+  getLocale?: () => string;
   fetchFn?: FetchFn;
   timeoutMs?: number;
 }
@@ -87,6 +89,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     withAuth: boolean,
   ): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };
+    const locale = options.getLocale?.();
+    if (locale) headers['Accept-Language'] = locale;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const accessToken = withAuth ? options.tokens.getAccessToken() : null;
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;

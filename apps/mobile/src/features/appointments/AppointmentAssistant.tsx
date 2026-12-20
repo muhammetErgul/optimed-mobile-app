@@ -338,6 +338,8 @@ export function AppointmentAssistant() {
                   fullName: doc.fullName,
                   title: doc.title,
                   bio: null,
+                  photoUrl: null,
+                  profileUrl: null,
                 });
               }}
             />

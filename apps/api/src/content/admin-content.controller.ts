@@ -22,6 +22,7 @@ import {
   type ContentStatusName,
   type CreateContentPostInput,
   type Paginated,
+  type TranslationsMap,
   type UpdateContentPostInput,
 } from '@optimed/shared';
 import { Roles } from '../auth/roles.guard';
@@ -44,6 +45,7 @@ export class CreateContentPostDto implements CreateContentPostInput {
   category!: ContentCategoryName;
   title!: string;
   body?: string | null;
+  translations?: TranslationsMap | null;
   imageUrl?: string | null;
   status!: ContentStatusName;
 }
@@ -54,6 +56,7 @@ export class UpdateContentPostDto implements UpdateContentPostInput {
   category?: ContentCategoryName;
   title?: string;
   body?: string | null;
+  translations?: TranslationsMap | null;
   imageUrl?: string | null;
   status?: ContentStatusName;
 }

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, Screen, Text } from '@/components/ui';
-import { buildHospitalMapsUrl, HOSPITAL_BRANCH_DIRECTORY } from '@/constants/hospitals';
-import { ServicesDrawerModal } from '@/features/onboarding/ServicesDrawerModal';
+import { OptimedWordmark } from '@/components/OptimedWordmark';
+import { Text } from '@/components/ui';
+import { HOSPITAL_IMAGES } from '@/constants/hospitalImages';
 import {
   isSupportedLanguage,
-  LANGUAGE_NAMES,
   setAppLanguage,
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
@@ -16,352 +15,496 @@ import {
 import { useSessionStore } from '@/store/sessionStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const OPTIMED_LOGO_LIGHT = require('../../assets/images/logo-light.png') as number;
+const TOTAL_SLIDES = 3;
 
-type IconName = keyof typeof Ionicons.glyphMap;
+function SlideVisualAppointment() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.photoStage}>
+      <View
+        style={[
+          styles.photoFrame,
+          { backgroundColor: colors.primaryLight, borderColor: colors.border },
+        ]}
+      >
+        <Image
+          source={HOSPITAL_IMAGES.cerkezkoy}
+          resizeMode="cover"
+          accessibilityRole="image"
+          accessibilityLabel="Optimed Çerkezköy Hastanesi"
+          style={styles.heroPhoto}
+        />
+      </View>
+
+      <View
+        style={[
+          styles.floatingBadgeTopRight,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons name="briefcase-outline" size={20} color={colors.textPrimary} />
+      </View>
+
+      <View
+        style={[
+          styles.floatingBadgeBottomLeft,
+          { backgroundColor: colors.primary, borderColor: colors.surface },
+        ]}
+      >
+        <Ionicons name="calendar" size={24} color={colors.textOnPrimary} />
+      </View>
+
+      <View
+        style={[
+          styles.floatingBadgeBottomRight,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons name="time-outline" size={22} color={colors.accent} />
+      </View>
+    </View>
+  );
+}
+
+function SlideVisualResults() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.orbitStage}>
+      <View style={[styles.orbitRingOuter, { borderColor: colors.border }]}>
+        <View style={[styles.orbitRingInner, { borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.centerEmblem,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="flask" size={44} color={colors.primary} />
+          </View>
+        </View>
+
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotTopLeft,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="sparkles" size={18} color={colors.accent} />
+        </View>
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotRight,
+            { backgroundColor: colors.infoLight, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="trending-up" size={18} color={colors.primary} />
+        </View>
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotBottom,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="document-text-outline" size={18} color={colors.textPrimary} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function SlideVisualTracking() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.orbitStage}>
+      <View style={[styles.orbitRingOuter, { borderColor: colors.border }]}>
+        <View style={[styles.orbitRingInner, { borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.centerEmblem,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="heart" size={46} color={colors.accent} />
+          </View>
+        </View>
+
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotTopLeft,
+            { backgroundColor: colors.infoLight, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="water-outline" size={18} color={colors.info} />
+        </View>
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotTopRight,
+            { backgroundColor: colors.primaryLight, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="medkit-outline" size={18} color={colors.primary} />
+        </View>
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotBottomLeft,
+            { backgroundColor: colors.accentLight, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="calendar-outline" size={18} color={colors.accent} />
+        </View>
+        <View
+          style={[
+            styles.orbitDot,
+            styles.orbitDotBottomRight,
+            { backgroundColor: colors.successLight, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="videocam-outline" size={18} color={colors.success} />
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function WelcomeScreen() {
   const { t, i18n } = useTranslation();
-  const { colors, scheme, toggleScheme } = useTheme();
+  const { colors } = useTheme();
   const completeOnboarding = useSessionStore((state) => state.completeOnboarding);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [showBranches, setShowBranches] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const currentLang: SupportedLanguage = isSupportedLanguage(i18n.language) ? i18n.language : 'tr';
 
-  const goToLogin = (): void => {
-    setDrawerOpen(false);
-    void completeOnboarding();
+  const cycleLanguage = (): void => {
+    const idx = SUPPORTED_LANGUAGES.indexOf(currentLang);
+    const next = SUPPORTED_LANGUAGES[(idx + 1) % SUPPORTED_LANGUAGES.length] ?? 'tr';
+    void setAppLanguage(next);
   };
 
-  const services: readonly {
-    icon: IconName;
-    iconBg: string;
-    iconColor: string;
-    title: string;
-    text: string;
-  }[] = [
+  const slides = [
     {
-      icon: 'calendar-outline',
-      iconBg: colors.accentLight,
-      iconColor: colors.accent,
-      title: t('onboarding.appointmentTitle'),
-      text: t('onboarding.appointmentText'),
+      eyebrow: t('onboarding.slide1Eyebrow'),
+      title: t('onboarding.slide1Title'),
+      text: t('onboarding.slide1Text'),
+      visual: <SlideVisualAppointment />,
     },
     {
-      icon: 'flask-outline',
-      iconBg: colors.infoLight,
-      iconColor: colors.info,
-      title: t('onboarding.resultsTitle'),
-      text: t('onboarding.resultsText'),
+      eyebrow: t('onboarding.slide2Eyebrow'),
+      title: t('onboarding.slide2Title'),
+      text: t('onboarding.slide2Text'),
+      visual: <SlideVisualResults />,
     },
     {
-      icon: 'heart-outline',
-      iconBg: colors.successLight,
-      iconColor: colors.success,
-      title: t('onboarding.medsAndCampaignsTitle'),
-      text: t('onboarding.medsAndCampaignsText'),
+      eyebrow: t('onboarding.slide3Eyebrow'),
+      title: t('onboarding.slide3Title'),
+      text: t('onboarding.slide3Text'),
+      visual: <SlideVisualTracking />,
     },
-    {
-      icon: 'shield-checkmark-outline',
-      iconBg: colors.primaryLight,
-      iconColor: colors.primary,
-      title: t('onboarding.paymentsTitle'),
-      text: t('onboarding.paymentsText'),
-    },
-  ];
+  ] as const;
+
+  const current = slides[activeIndex] ?? slides[0];
+  const isLast = activeIndex === TOTAL_SLIDES - 1;
+
+  const handlePrimaryPress = (): void => {
+    if (isLast) {
+      void completeOnboarding();
+    } else {
+      setActiveIndex((prev) => Math.min(prev + 1, TOTAL_SLIDES - 1));
+    }
+  };
 
   return (
-    <Screen showBrandHeader={false} padded={false} safeTop={false}>
-      <View style={[styles.topHeader, { backgroundColor: colors.headerBackground }]}>
-        <SafeAreaView edges={['top']}>
-          <View style={styles.topBarRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('onboarding.drawerTitle')}
-              onPress={() => setDrawerOpen(true)}
-              style={[styles.circleControl, { backgroundColor: colors.headerControlBg }]}
-            >
-              <Ionicons name="menu" size={22} color={colors.textOnPrimary} />
-            </Pressable>
-
-            <Image
-              source={OPTIMED_LOGO_LIGHT}
-              resizeMode="contain"
-              accessibilityRole="image"
-              accessibilityLabel={t('common.appName')}
-              style={styles.topLogo}
-            />
-
-            <View style={styles.rightControls}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('theme.toggleLabel')}
-                onPress={() => void toggleScheme()}
-                style={[styles.circleControl, { backgroundColor: colors.headerControlBg }]}
-              >
-                <Ionicons
-                  name={scheme === 'dark' ? 'sunny-outline' : 'moon-outline'}
-                  size={19}
-                  color={colors.textOnPrimary}
-                />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('onboarding.skipToLogin')}
-                onPress={goToLogin}
-                style={[styles.skipPill, { backgroundColor: colors.accent }]}
-              >
-                <Text variant="caption" bold style={{ color: colors.textOnAccent }}>
-                  {t('onboarding.skipToLogin')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.langStrip}
+    <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
+      style={[styles.root, { backgroundColor: colors.background }]}
+    >
+      <View style={styles.topBar}>
+        <OptimedWordmark size="md" />
+        <View style={styles.topRight}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('profile.language')}: ${currentLang.toUpperCase()}`}
+            onPress={cycleLanguage}
+            style={({ pressed }) => [
+              styles.langBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
           >
-            {SUPPORTED_LANGUAGES.map((lang) => {
-              const active = lang === currentLang;
-              return (
-                <Pressable
-                  key={lang}
-                  accessibilityRole="radio"
-                  accessibilityLabel={LANGUAGE_NAMES[lang]}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => void setAppLanguage(lang)}
-                  style={[
-                    styles.langPill,
-                    {
-                      backgroundColor: active ? colors.surface : colors.headerControlBg,
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    bold
-                    style={{ color: active ? colors.primary : colors.textOnPrimary }}
-                  >
-                    {`${lang.toUpperCase()} · ${LANGUAGE_NAMES[lang]}`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </SafeAreaView>
+            <Text variant="caption" bold tone="brand">
+              {currentLang.toUpperCase()}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('onboarding.skipToLogin')}
+            onPress={() => void completeOnboarding()}
+            style={({ pressed }) => [styles.skipHit, { opacity: pressed ? 0.68 : 1 }]}
+          >
+            <Text bold style={{ color: colors.accent }}>
+              {t('onboarding.skipToLogin')}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
-      <View style={styles.contentArea}>
-        <Card style={styles.showcaseCard}>
-          <View style={[styles.showcaseVisual, { backgroundColor: colors.headerBackground }]}>
-            <View style={styles.visualTopBadges}>
-              <Badge label="7/24" tone="success" icon="medical" />
-              <Badge label="KVKK" tone="info" icon="shield-checkmark" />
-            </View>
+      <View style={styles.centerBlock}>
+        {current.visual}
 
-            <Image
-              source={OPTIMED_LOGO_LIGHT}
-              resizeMode="contain"
-              accessibilityRole="image"
-              accessibilityLabel={t('common.appName')}
-              style={styles.heroLogo}
-            />
-            <Text variant="caption" bold style={{ color: colors.primaryLight, letterSpacing: 1 }}>
-              {t('onboarding.branchesTag')}
-            </Text>
-          </View>
-
-          <View style={styles.showcaseBody}>
-            <Text variant="headline" bold tone="brand" accessibilityRole="header">
-              {t('onboarding.title')}
-            </Text>
-            <Text tone="secondary">{t('onboarding.subtitle')}</Text>
-
-            <View style={styles.serviceList}>
-              {services.map((svc) => (
-                <View key={svc.title} style={styles.serviceRow}>
-                  <View style={[styles.serviceIconCircle, { backgroundColor: svc.iconBg }]}>
-                    <Ionicons name={svc.icon} size={20} color={svc.iconColor} />
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text bold tone="brand">
-                      {svc.title}
-                    </Text>
-                    <Text variant="caption" tone="secondary">
-                      {svc.text}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.ctaStack}>
-              <Button
-                label={t('onboarding.signInCta')}
-                variant="accent"
-                icon="log-in-outline"
-                onPress={goToLogin}
-              />
-              <Button
-                label={t('onboarding.exploreBranches')}
-                variant="outline"
-                icon="business-outline"
-                onPress={() => setShowBranches((prev) => !prev)}
-              />
-            </View>
-          </View>
-        </Card>
-
-        {showBranches ? (
-          <View style={{ gap: spacing.sm }}>
-            {HOSPITAL_BRANCH_DIRECTORY.map((branch) => (
-              <Card key={branch.code}>
-                <Text bold tone="brand">
-                  {branch.title}
-                </Text>
-                <Text variant="caption" tone="secondary">
-                  {branch.address}
-                </Text>
-                <View style={styles.branchBtns}>
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      label={`${t('hospitals.callButton')} (${branch.phoneDisplay})`}
-                      variant="outline"
-                      icon="call-outline"
-                      onPress={() => void Linking.openURL(branch.phoneTel)}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      label={t('hospitals.mapButton')}
-                      variant="outline"
-                      icon="map-outline"
-                      onPress={() => void Linking.openURL(buildHospitalMapsUrl(branch.code))}
-                    />
-                  </View>
-                </View>
-              </Card>
-            ))}
-          </View>
-        ) : null}
+        <View style={styles.copyBlock}>
+          <Text
+            variant="caption"
+            bold
+            style={{ color: colors.accent, letterSpacing: 1.2 }}
+          >
+            {current.eyebrow}
+          </Text>
+          <Text variant="headline" bold tone="brand" accessibilityRole="header">
+            {current.title}
+          </Text>
+          <Text tone="secondary" style={styles.description}>
+            {current.text}
+          </Text>
+        </View>
       </View>
 
-      <ServicesDrawerModal
-        visible={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onProceedSignIn={goToLogin}
-      />
-    </Screen>
+      <View style={styles.footer}>
+        <View style={styles.dotsRow}>
+          {slides.map((_, idx) => {
+            const active = idx === activeIndex;
+            return (
+              <Pressable
+                key={idx}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${idx + 1} / ${TOTAL_SLIDES}`}
+                onPress={() => setActiveIndex(idx)}
+                style={[
+                  styles.dot,
+                  active
+                    ? [styles.dotActive, { backgroundColor: colors.primary }]
+                    : { backgroundColor: colors.border },
+                ]}
+              />
+            );
+          })}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isLast ? t('onboarding.startButton') : t('onboarding.nextButton')}
+          onPress={handlePrimaryPress}
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
+          ]}
+        >
+          {isLast ? (
+            <Ionicons name="checkmark" size={20} color={colors.textOnPrimary} />
+          ) : null}
+          <Text bold style={{ color: colors.textOnPrimary, fontSize: 16 }}>
+            {isLast ? t('onboarding.startButton') : t('onboarding.nextButton')}
+          </Text>
+          {!isLast ? (
+            <Ionicons name="arrow-forward" size={18} color={colors.textOnPrimary} />
+          ) : null}
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  topHeader: {
-    paddingBottom: spacing.md,
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-  },
-  topBarRow: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
+  root: {
+    flex: 1,
     justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
-  topLogo: {
-    width: 138,
-    height: 25,
-  },
-  rightControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  circleControl: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skipPill: {
-    minHeight: 38,
-    minWidth: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  langStrip: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    gap: spacing.xs,
-  },
-  langPill: {
-    minHeight: 34,
-    paddingHorizontal: spacing.sm + 2,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contentArea: {
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  showcaseCard: {
-    padding: 0,
-    overflow: 'hidden',
-    gap: 0,
-  },
-  showcaseVisual: {
-    paddingVertical: spacing.lg + 4,
     paddingHorizontal: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
+    paddingBottom: spacing.lg,
   },
-  visualTopBadges: {
-    alignSelf: 'stretch',
+  topBar: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
+    paddingTop: spacing.sm,
+    minHeight: MIN_TOUCH_TARGET,
   },
-  heroLogo: {
-    width: 190,
-    height: 36,
-  },
-  showcaseBody: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  serviceList: {
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  serviceRow: {
+  topRight: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: spacing.sm,
   },
-  serviceIconCircle: {
-    width: 40,
-    height: 40,
+  langBtn: {
+    minWidth: 40,
+    height: 36,
+    paddingHorizontal: spacing.sm,
     borderRadius: radius.pill,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaStack: {
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+  skipHit: {
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.xs,
+    justifyContent: 'center',
   },
-  branchBtns: {
+  centerBlock: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.xl,
+  },
+  photoStage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    position: 'relative',
+  },
+  photoFrame: {
+    width: '100%',
+    height: 248,
+    borderRadius: radius.xl + 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  heroPhoto: {
+    width: '100%',
+    height: '100%',
+  },
+  floatingBadgeTopRight: {
+    position: 'absolute',
+    top: 4,
+    right: 0,
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingBadgeBottomLeft: {
+    position: 'absolute',
+    bottom: 0,
+    left: 2,
+    width: 60,
+    height: 60,
+    borderRadius: radius.pill,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingBadgeBottomRight: {
+    position: 'absolute',
+    bottom: 2,
+    right: 26,
+    width: 50,
+    height: 50,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orbitStage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 268,
+  },
+  orbitRingOuter: {
+    width: 244,
+    height: 244,
+    borderRadius: 122,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  orbitRingInner: {
+    width: 176,
+    height: 176,
+    borderRadius: 88,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerEmblem: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orbitDot: {
+    position: 'absolute',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orbitDotTopLeft: {
+    top: 22,
+    left: 24,
+  },
+  orbitDotTopRight: {
+    top: 28,
+    right: 22,
+  },
+  orbitDotRight: {
+    top: 98,
+    right: -12,
+  },
+  orbitDotBottom: {
+    bottom: 10,
+    left: 42,
+  },
+  orbitDotBottomLeft: {
+    bottom: 32,
+    left: 16,
+  },
+  orbitDotBottomRight: {
+    bottom: 20,
+    right: 28,
+  },
+  copyBlock: {
+    gap: spacing.xs + 2,
+  },
+  description: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  footer: {
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  dotsRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+  },
+  dotActive: {
+    width: 24,
+  },
+  primaryBtn: {
+    minHeight: 54,
+    borderRadius: radius.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
   },
 });

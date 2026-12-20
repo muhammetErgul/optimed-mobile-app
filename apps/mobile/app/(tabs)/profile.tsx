@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { upsertPatientProfileSchema } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
@@ -15,6 +15,7 @@ import { OrganizationPortalBanner } from '@/features/organizations/OrganizationP
 import { useAccessiblePatients } from '@/features/results/useClinicalData';
 import { WhatsappContactModal } from '@/features/whatsapp/WhatsappContactModal';
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, setAppLanguage } from '@/i18n';
+import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { ApiRequestError } from '@/services/apiClient';
 import { fetchOwnProfile, saveOwnProfile } from '@/services/patientService';
@@ -106,10 +107,14 @@ export default function ProfileScreen() {
   });
 
   const confirmLogout = (): void => {
-    Alert.alert(t('profile.logout'), t('profile.logoutConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('profile.logout'), style: 'destructive', onPress: () => logout.mutate() },
-    ]);
+    confirmAction({
+      title: t('profile.logout'),
+      message: t('profile.logoutConfirm'),
+      cancelLabel: t('common.cancel'),
+      confirmLabel: t('profile.logout'),
+      destructive: true,
+      onConfirm: () => logout.mutate(),
+    });
   };
 
   const fullName = profile.data

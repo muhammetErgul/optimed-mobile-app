@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { hydrateStoredLanguage } from '@/i18n';
+import { ConfirmDialogHost } from '@/components/ConfirmDialogHost';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { Button, ErrorState, Screen } from '@/components/ui';
 import { useConsentGate } from '@/features/consent/useConsents';
@@ -165,6 +166,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <WebPhoneFrame>
         <AppGate />
+        <ConfirmDialogHost />
       </WebPhoneFrame>
     </QueryClientProvider>
   );

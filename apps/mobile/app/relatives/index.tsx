@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -19,6 +19,7 @@ import {
   useRejectRelative,
   useRevokeRelative,
 } from '@/features/patients/usePatientRelations';
+import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { spacing } from '@/theme';
 
@@ -51,18 +52,14 @@ export default function PatientRelationsScreen() {
   );
 
   const confirmRevoke = (relation: PatientRelative): void => {
-    Alert.alert(
-      t('relatives.revokeTitle'),
-      t('relatives.revokeConfirm', { name: relationName(relation, t) }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('relatives.revokeButton'),
-          style: 'destructive',
-          onPress: () => revoke.mutate(relation.id),
-        },
-      ],
-    );
+    confirmAction({
+      title: t('relatives.revokeTitle'),
+      message: t('relatives.revokeConfirm', { name: relationName(relation, t) }),
+      cancelLabel: t('common.cancel'),
+      confirmLabel: t('relatives.revokeButton'),
+      destructive: true,
+      onConfirm: () => revoke.mutate(relation.id),
+    });
   };
 
   const renderRelation = (relation: PatientRelative, mode: 'pending' | 'active' | 'archived') => (

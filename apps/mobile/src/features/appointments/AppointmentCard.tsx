@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { AppointmentItem, AppointmentStatusName } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
 import { Badge, Card, Text, type BadgeTone } from '@/components/ui';
 import { buildHospitalMapsUrl } from '@/constants/hospitals';
+import { confirmAction } from '@/lib/confirmAction';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import {
   formatAppointmentDateTimeTr,
@@ -56,14 +57,14 @@ export function AppointmentCard({
     : appointment.department.name;
 
   const askCancel = (): void => {
-    Alert.alert(t('appointments.cancelConfirmTitle'), t('appointments.cancelConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('appointments.cancelConfirmYes'),
-        style: 'destructive',
-        onPress: () => onCancel(appointment.id),
-      },
-    ]);
+    confirmAction({
+      title: t('appointments.cancelConfirmTitle'),
+      message: t('appointments.cancelConfirmMessage'),
+      cancelLabel: t('common.cancel'),
+      confirmLabel: t('appointments.cancelConfirmYes'),
+      destructive: true,
+      onConfirm: () => onCancel(appointment.id),
+    });
   };
 
   const openDirections = (): void => {

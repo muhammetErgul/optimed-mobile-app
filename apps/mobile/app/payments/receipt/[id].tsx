@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatusName } from '@optimed/shared';
@@ -7,6 +7,7 @@ import { Badge, Button, Card, Screen, Text, type BadgeTone } from '@/components/
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
 import { formatTry } from '@/features/campaigns/useCampaigns';
 import { useOrderDetail, useRefundPayment } from '@/features/payments/usePayments';
+import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { spacing, useTheme } from '@/theme';
 
@@ -31,14 +32,14 @@ export default function PaymentReceiptScreen() {
   const latestPayment = order?.payments[0];
 
   const confirmRefund = (paymentId: string): void => {
-    Alert.alert(t('payments.refundConfirmTitle'), t('payments.refundConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('payments.refundConfirmYes'),
-        style: 'destructive',
-        onPress: () => refundMutation.mutate({ paymentId }),
-      },
-    ]);
+    confirmAction({
+      title: t('payments.refundConfirmTitle'),
+      message: t('payments.refundConfirmMessage'),
+      cancelLabel: t('common.cancel'),
+      confirmLabel: t('payments.refundConfirmYes'),
+      destructive: true,
+      onConfirm: () => refundMutation.mutate({ paymentId }),
+    });
   };
 
   return (

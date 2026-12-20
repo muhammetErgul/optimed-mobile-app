@@ -10,6 +10,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY apps/mobile/package.json ./apps/mobile/
+COPY apps/admin/package.json ./apps/admin/
 
 RUN npm ci --workspace @optimed/shared --workspace @optimed/api --include-workspace-root
 

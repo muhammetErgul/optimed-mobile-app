@@ -17,5 +17,7 @@ api.out.txt
 api.err.txt
 apps/mobile/*
 !apps/mobile/package.json
+apps/admin/*
+!apps/admin/package.json
 docs
 infra

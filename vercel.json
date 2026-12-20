@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci",
+  "installCommand": "npm ci --workspace @optimed/shared --workspace @optimed/mobile --include-workspace-root",
   "buildCommand": "npm run build --workspace @optimed/shared && npm --prefix apps/mobile exec -- expo export --platform web",
   "outputDirectory": "apps/mobile/dist",
   "rewrites": [

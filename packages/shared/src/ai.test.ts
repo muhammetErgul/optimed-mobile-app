@@ -296,3 +296,39 @@ test('recommendation schema validates request, items, and max item limit', () =>
     false,
   );
 });
+
+test('appointment assistant response defaults suggestion arrays and recommendation supports suggestedService', () => {
+  const parsedAssistant = appointmentAssistantResponseSchema.parse({
+    sessionId: SESSION_ID,
+    reply: 'Seçenekler aşağıda.',
+    emergencyFlag: false,
+    slots: [],
+  });
+  assert.deepEqual(parsedAssistant.suggestedDepartments, []);
+  assert.deepEqual(parsedAssistant.suggestedDoctors, []);
+  assert.deepEqual(parsedAssistant.followUpQuestions, []);
+
+  const parsedRec = recommendationResponseSchema.parse({
+    sessionId: SESSION_ID,
+    summary: 'Öneriler.',
+    items: [
+      {
+        category: 'checkup',
+        title: 'Yıllık kontrol',
+        description: 'Check-up paketi incelenebilir.',
+        suggestedDepartmentSlug: 'dahiliye',
+        suggestedService: {
+          serviceCode: 'CHK-FULL',
+          title: 'Kapsamlı Check-Up Paketi',
+          departmentSlug: 'dahiliye',
+          unitPrice: 4000,
+          campaignId: null,
+          campaignTitle: null,
+        },
+      },
+    ],
+    emergencyFlag: false,
+    disclaimer: 'Bilgilendirme amaçlıdır.',
+  });
+  assert.equal(parsedRec.items[0]?.suggestedService?.serviceCode, 'CHK-FULL');
+});

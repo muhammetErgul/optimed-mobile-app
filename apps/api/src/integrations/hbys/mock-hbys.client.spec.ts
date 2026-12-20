@@ -94,6 +94,21 @@ describe('MockHbysClient', () => {
     expect(prescriptions[0]?.medications[0]?.suggestedTimes.length).toBeGreaterThan(0);
   });
 
+  it('returns signed PACS viewer link only for radiology results', async () => {
+    const client = new MockHbysClient();
+    const results = await client.listResults('hbys-pat-pacs');
+    const radiology = results.find((r) => r.type === 'radiology')!;
+    const lab = results.find((r) => r.type === 'laboratory')!;
+
+    const link = await client.getPacsViewerUrl('hbys-pat-pacs', radiology.hbysResultId);
+    expect(link).not.toBeNull();
+    expect(link?.isMock).toBe(true);
+    expect(link?.viewerUrl).toContain('pacs-mock.optimed.example.invalid');
+    expect(link?.studyInstanceUid).toMatch(/^1\.2\.826\./);
+
+    await expect(client.getPacsViewerUrl('hbys-pat-pacs', lab.hbysResultId)).resolves.toBeNull();
+  });
+
   it('stores digital triage doctor notes deterministically and idempotently', async () => {
     const client = new MockHbysClient();
     const input = {
@@ -139,5 +154,6 @@ describe('BizmedHbysClient', () => {
         createdAt: '2026-12-19T12:00:00.000Z',
       }),
     ).rejects.toThrow();
+    await expect(client.getPacsViewerUrl('hbys-pat-1', 'res-1')).rejects.toThrow();
   });
 });

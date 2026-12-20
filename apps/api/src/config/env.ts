@@ -42,6 +42,10 @@ export const envSchema = z
     SENTRY_DSN: z.string().url().optional(),
     SENTRY_ENVIRONMENT: z.string().min(1).max(64).optional(),
     APP_RELEASE: z.string().min(1).max(64).optional(),
+    TELEHEALTH_ENABLED: booleanFlag,
+    TELEHEALTH_DRIVER: z.enum(['mock', 'livekit']).default('mock'),
+    AD_ATTRIBUTION_DRIVER: z.enum(['mock', 'capi']).default('mock'),
+    CMS_DRIVER: z.enum(['mock', 'wordpress_rest']).default('mock'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -71,6 +75,13 @@ export const envSchema = z
           code: z.ZodIssueCode.custom,
           path: ['THROTTLE_ENABLED'],
           message: 'Rate limiting cannot be disabled in production',
+        });
+      }
+      if (env.TELEHEALTH_ENABLED && env.TELEHEALTH_DRIVER === 'mock') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['TELEHEALTH_DRIVER'],
+          message: 'TELEHEALTH_DRIVER=mock is not allowed in production when TELEHEALTH_ENABLED=true',
         });
       }
     }

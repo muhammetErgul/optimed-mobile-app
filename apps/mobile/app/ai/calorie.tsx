@@ -11,6 +11,10 @@ import {
 import { PageTopBar } from '@/components/PageTopBar';
 import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
 import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
+import {
+  isDeviceImagePickerAvailable,
+  pickMealImageFromDevice,
+} from '@/features/ai/mealImagePicker';
 import { useAiLocale, useFoodCalorie } from '@/features/ai/useAiModules';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
@@ -54,27 +58,9 @@ export default function FoodCalorieScreen() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleWebFilePick = (): void => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/png,image/jpeg,image/webp';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const mimeType: FoodImageMimeType =
-        file.type === 'image/jpeg' || file.type === 'image/webp' ? file.type : 'image/png';
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = typeof reader.result === 'string' ? reader.result : '';
-        const commaIndex = result.indexOf(',');
-        const rawBase64 = commaIndex >= 0 ? result.slice(commaIndex + 1) : '';
-        if (rawBase64.length >= 16) {
-          setCustomImage({ mimeType, base64: rawBase64 });
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
+    void pickMealImageFromDevice().then((picked) => {
+      if (picked) setCustomImage(picked);
+    });
   };
 
   const handleEstimate = (): void => {
@@ -173,7 +159,7 @@ export default function FoodCalorieScreen() {
               );
             })}
           </View>
-          {Platform.OS === 'web' ? (
+          {Platform.OS === 'web' && isDeviceImagePickerAvailable() ? (
             <Button
               label={customImage ? t('ai.photoSelected') : t('ai.uploadPhotoButton')}
               variant="outline"

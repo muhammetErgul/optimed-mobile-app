@@ -12,6 +12,7 @@ import { LabRangeRow } from '@/features/results/LabRangeRow';
 import { TrendChart } from '@/features/results/TrendChart';
 import {
   useMetricHistory,
+  useOpenPacsViewer,
   useOpenResultPdf,
   useResultDetail,
 } from '@/features/results/useClinicalData';
@@ -30,6 +31,7 @@ export default function ResultDetailScreen() {
 
   const detailQuery = useResultDetail(resultId, patientId);
   const pdfMutation = useOpenResultPdf();
+  const pacsMutation = useOpenPacsViewer();
 
   const metrics = detailQuery.data?.metrics ?? EMPTY_METRICS;
   const [selectedMetricCode, setSelectedMetricCode] = useState<string | null>(null);
@@ -86,6 +88,20 @@ export default function ResultDetailScreen() {
               {pdfMutation.data === false ? (
                 <Text variant="caption" tone="secondary">
                   {t('results.pdfUnsupported')}
+                </Text>
+              ) : null}
+              {detailQuery.data.type === 'radiology' && detailQuery.data.status === 'ready' ? (
+                <Button
+                  label={pacsMutation.isPending ? t('results.openingPacs') : t('results.openPacs')}
+                  variant="outline"
+                  icon="scan-outline"
+                  onPress={() => pacsMutation.mutate({ resultId, patientId })}
+                  loading={pacsMutation.isPending}
+                />
+              ) : null}
+              {pacsMutation.isError ? (
+                <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
+                  {getErrorMessage(pacsMutation.error, t)}
                 </Text>
               ) : null}
             </Card>

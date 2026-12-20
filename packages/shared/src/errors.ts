@@ -42,6 +42,8 @@ export const ERROR_CODES = {
   HBYS_NOT_IMPLEMENTED: 'hbys_not_implemented',
   CONTENT_POST_NOT_FOUND: 'content_post_not_found',
   WHATSAPP_UNAVAILABLE: 'whatsapp_unavailable',
+  TELEHEALTH_UNAVAILABLE: 'telehealth_unavailable',
+  TELEHEALTH_NOT_IMPLEMENTED: 'telehealth_not_implemented',
 } as const;
 
 export const apiErrorSchema = z.object({

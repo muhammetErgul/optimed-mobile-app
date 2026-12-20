@@ -8,6 +8,7 @@ import {
   type MetricHistoryPoint,
   type MetricHistoryQuery,
   type MetricHistoryResponse,
+  type PacsViewerResponse,
   type Paginated,
   type ResultDetail,
   type ResultDocumentResponse,
@@ -232,6 +233,62 @@ export class ResultsService {
         filename: pdf.filename,
         mimeType: 'application/pdf',
         contentBase64: pdf.pdfBytes.toString('base64'),
+      },
+    };
+  }
+
+  async getPacsViewer(
+    actorUserId: string,
+    resultId: string,
+    requestedPatientId?: string,
+  ): Promise<{ patientId: string; viewer: PacsViewerResponse }> {
+    if (requestedPatientId) {
+      await this.access.resolveTargetPatient(actorUserId, requestedPatientId, 'results');
+    }
+
+    const row = await this.prisma.result.findFirst({
+      where: {
+        id: resultId,
+        deletedAt: null,
+        ...(requestedPatientId ? { patientId: requestedPatientId } : {}),
+      },
+    });
+    if (!row) {
+      throw this.notFound();
+    }
+
+    const target = await this.access.verifyRecordOwnerAccess(
+      actorUserId,
+      row.patientId,
+      'results',
+      () => this.notFound(),
+    );
+
+    if (row.type !== 'radiology' || !row.hbysResultId) {
+      throw new NotFoundException({
+        code: ERROR_CODES.RESULT_DOCUMENT_NOT_FOUND,
+        message: 'Bu sonuca ait PACS görüntüsü bulunmuyor.',
+      });
+    }
+
+    const hbysPatientId = await this.access.ensureHbysPatientId(target);
+    const link = await this.hbys.getPacsViewerUrl(hbysPatientId, row.hbysResultId);
+    if (!link) {
+      throw new NotFoundException({
+        code: ERROR_CODES.RESULT_DOCUMENT_NOT_FOUND,
+        message: 'Bu sonuca ait PACS görüntüleme bağlantısı bulunamadı.',
+      });
+    }
+
+    return {
+      patientId: target.id,
+      viewer: {
+        resultId: row.id,
+        viewerUrl: link.viewerUrl,
+        expiresAt: link.expiresAt,
+        studyInstanceUid: link.studyInstanceUid,
+        modality: link.modality,
+        isMock: link.isMock,
       },
     };
   }

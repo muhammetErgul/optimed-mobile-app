@@ -49,6 +49,9 @@ test('sendMessage posts the shared request and validates the assistant response'
         endsAt: '2026-12-17T09:20:00.000Z',
       },
     ],
+    suggestedDepartments: [],
+    suggestedDoctors: [],
+    followUpQuestions: [],
   };
   const requestBody = {
     message: 'Randevu seçeneklerini göster',

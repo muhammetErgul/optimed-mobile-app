@@ -29,6 +29,7 @@ export class ListContentPostsQueryDto implements ListContentPostsQuery {
   category?: ContentCategoryName;
   hospitalId?: string;
   savedOnly!: boolean;
+  personalized!: boolean;
 }
 
 @ApiTags('content')

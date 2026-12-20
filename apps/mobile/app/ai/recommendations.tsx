@@ -11,7 +11,10 @@ import { PageTopBar } from '@/components/PageTopBar';
 import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
 import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
 import { useAiLocale, useRecommendations } from '@/features/ai/useAiModules';
+import { formatTry } from '@/features/campaigns/useCampaigns';
 import { getErrorMessage } from '@/lib/errorMessages';
+import { useCheckoutDraftStore } from '@/store/checkoutDraftStore';
+import { useHospitalStore } from '@/store/hospitalStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 export default function RecommendationsScreen() {
@@ -20,6 +23,9 @@ export default function RecommendationsScreen() {
   const router = useRouter();
   const locale = useAiLocale();
   const mutation = useRecommendations();
+  const setCheckoutDraft = useCheckoutDraftStore((state) => state.setDraft);
+  const selectedHospitalId = useHospitalStore((state) => state.selectedId);
+  const selectedHospitalCode = useHospitalStore((state) => state.selectedCode);
 
   const [focusArea, setFocusArea] = useState<RecommendationFocusArea>('general');
   const [note, setNote] = useState('');
@@ -123,6 +129,37 @@ export default function RecommendationsScreen() {
               <Text variant="caption" tone="secondary">
                 {item.description}
               </Text>
+              {item.suggestedService ? (
+                <>
+                  <View style={styles.serviceMeta}>
+                    <Badge label={formatTry(item.suggestedService.unitPrice)} tone="success" />
+                    {item.suggestedService.campaignTitle ? (
+                      <Badge label={item.suggestedService.campaignTitle} tone="info" />
+                    ) : null}
+                  </View>
+                  <Button
+                    label={t('ai.buySuggestedService')}
+                    icon="card-outline"
+                    onPress={() => {
+                      const service = item.suggestedService!;
+                      setCheckoutDraft({
+                        hospitalId: selectedHospitalId,
+                        hospitalCode: selectedHospitalCode,
+                        items: [
+                          {
+                            serviceCode: service.serviceCode,
+                            title: service.title,
+                            departmentSlug: service.departmentSlug ?? undefined,
+                            unitPrice: service.unitPrice,
+                            quantity: 1,
+                          },
+                        ],
+                      });
+                      router.push('/payments/checkout');
+                    }}
+                  />
+                </>
+              ) : null}
               {item.suggestedDepartmentSlug ? (
                 <Button
                   label={t('ai.bookSuggestedAppointment')}
@@ -148,5 +185,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
+  },
+  serviceMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
 });

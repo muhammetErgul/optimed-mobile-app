@@ -81,6 +81,9 @@ function makePrismaMock() {
     aiSession: {
       create: jest.fn().mockResolvedValue({ id: SESSION_ID }),
     },
+    campaign: {
+      findFirst: jest.fn().mockResolvedValue({ id: '7b5a4e2c-8d6f-4d34-9b0a-6c1d7f1e9a10', title: 'Check-Up İndirimi' }),
+    },
   };
 }
 
@@ -262,6 +265,12 @@ describe('AI Modules (triage, result explanation, food calorie, recommendation)'
 
       expect(normal.response.emergencyFlag).toBe(false);
       expect(normal.response.items.length).toBeGreaterThan(0);
+      expect(normal.response.items.some((item) => item.suggestedService?.serviceCode === 'CHK-FULL')).toBe(
+        true,
+      );
+      expect(
+        normal.response.items.some((item) => item.suggestedService?.campaignTitle === 'Check-Up İndirimi'),
+      ).toBe(true);
       const saved = prisma.aiSession.create.mock.calls[0]?.[0].data;
       expect(saved.inputRedacted).toContain('"ageGroup":"adult"');
       expect(saved.inputRedacted).not.toMatch(/1990|Ayşe|Yılmaz/);

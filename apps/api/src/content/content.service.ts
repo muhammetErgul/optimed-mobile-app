@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   contentCategorySchema,
   type AdminListContentPostsQuery,
+  type ContentCategoryName,
   type ContentPostItem,
   type CreateContentPostInput,
   type ListContentPostsQuery,
@@ -31,6 +32,14 @@ type PostRowWithMeta = Prisma.ContentPostGetPayload<{
   };
 }>;
 
+const DEPARTMENT_SLUG_TO_CATEGORY: Partial<Record<string, ContentCategoryName>> = {
+  kardiyoloji: 'kardiyoloji',
+  'cocuk-sagligi': 'cocuk_sagligi',
+  'kadin-dogum': 'kadin_sagligi',
+  ortopedi: 'ortopedi',
+  dahiliye: 'genel_saglik',
+};
+
 @Injectable()
 export class ContentService {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,23 +56,79 @@ export class ContentService {
       ...(query.savedOnly ? { bookmarks: { some: { userId } } } : {}),
     };
 
+    const shouldPersonalize =
+      query.personalized !== false && !query.category && !query.savedOnly;
+    const interestCategories = shouldPersonalize
+      ? await this.resolveInterestCategories(userId)
+      : new Set<ContentCategoryName>();
+
     const [total, rows] = await Promise.all([
       this.prisma.contentPost.count({ where }),
       this.prisma.contentPost.findMany({
         where,
         include: buildPostInclude(userId),
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
+        skip: interestCategories.size > 0 ? 0 : (query.page - 1) * query.pageSize,
+        take: interestCategories.size > 0 ? Math.min(Math.max(query.page * query.pageSize, 50), 100) : query.pageSize,
       }),
     ]);
 
+    const mapped = (rows as unknown as PostRowWithMeta[]).map((row) => {
+      const item = this.toItem(row);
+      return interestCategories.has(item.category) ? { ...item, personalized: true } : item;
+    });
+
+    if (interestCategories.size > 0) {
+      mapped.sort((left, right) => Number(right.personalized) - Number(left.personalized));
+      const start = (query.page - 1) * query.pageSize;
+      return {
+        items: mapped.slice(start, start + query.pageSize),
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+      };
+    }
+
     return {
-      items: (rows as unknown as PostRowWithMeta[]).map((row) => this.toItem(row)),
+      items: mapped,
       page: query.page,
       pageSize: query.pageSize,
       total,
     };
+  }
+
+  private async resolveInterestCategories(userId: string): Promise<Set<ContentCategoryName>> {
+    const interests = new Set<ContentCategoryName>();
+    const [likes, bookmarks, appointments] = await Promise.all([
+      this.prisma.contentPostLike.findMany({
+        where: { userId },
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        select: { post: { select: { category: true } } },
+      }),
+      this.prisma.contentPostBookmark.findMany({
+        where: { userId },
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        select: { post: { select: { category: true } } },
+      }),
+      this.prisma.appointment.findMany({
+        where: { patient: { userId }, deletedAt: null },
+        take: 5,
+        orderBy: { startsAt: 'desc' },
+        select: { department: { select: { slug: true } } },
+      }),
+    ]);
+
+    for (const row of [...likes, ...bookmarks]) {
+      const parsed = contentCategorySchema.safeParse(row.post.category);
+      if (parsed.success) interests.add(parsed.data);
+    }
+    for (const appt of appointments) {
+      const mapped = DEPARTMENT_SLUG_TO_CATEGORY[appt.department.slug];
+      if (mapped) interests.add(mapped);
+    }
+    return interests;
   }
 
   async getPublishedById(userId: string, postId: string): Promise<ContentPostItem> {
@@ -278,6 +343,7 @@ export class ContentService {
       bookmarksCount: row._count.bookmarks,
       likedByMe: Array.isArray(row.likes) && row.likes.length > 0,
       bookmarkedByMe: Array.isArray(row.bookmarks) && row.bookmarks.length > 0,
+      personalized: false,
     };
   }
 }

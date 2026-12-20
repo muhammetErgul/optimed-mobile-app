@@ -7,6 +7,7 @@ import {
   type ListResultsQuery,
   type MetricHistoryQuery,
   type MetricHistoryResponse,
+  type PacsViewerResponse,
   type Paginated,
   type PatientScopeQuery,
   type ResultDetail,
@@ -103,5 +104,22 @@ export class ResultsController {
     const { patientId, document } = await this.results.getDocument(user.id, id, query.patientId);
     req.auditPatientId = patientId;
     return document;
+  }
+
+  @Audited({ action: 'result.pacs_viewer', resourceType: 'result', strict: true })
+  @ApiOperation({
+    summary: 'Radyoloji sonucu için tek kullanımlık imzalı PACS web görüntüleyici bağlantısını döner',
+  })
+  @Get(':id/pacs-viewer')
+  async getPacsViewer(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: PatientScopeQueryDto,
+    @Req() req: AuthedRequest,
+  ): Promise<PacsViewerResponse> {
+    req.auditPatientId = query.patientId;
+    const { patientId, viewer } = await this.results.getPacsViewer(user.id, id, query.patientId);
+    req.auditPatientId = patientId;
+    return viewer;
   }
 }

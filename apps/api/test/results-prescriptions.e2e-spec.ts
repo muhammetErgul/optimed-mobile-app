@@ -215,4 +215,43 @@ describe('Results, Prescriptions & Relative Access (e2e)', () => {
       expect((res.body as { error: { code: string } }).error.code).toBe('consent_required');
     }
   });
+
+  it('returns signed PACS viewer links only for authorized radiology results', async () => {
+    const owner = await loginConsented(app, '05009997711');
+    const stranger = await loginConsented(app, '05009997722');
+    const ownerAuth = { Authorization: `Bearer ${owner.accessToken}` };
+    const strangerAuth = { Authorization: `Bearer ${stranger.accessToken}` };
+
+    await request(http())
+      .put('/v1/patients/me')
+      .set(ownerAuth)
+      .send({ firstName: 'Radyoloji', lastName: 'Hasta', gender: 'unspecified' })
+      .expect(200);
+    await request(http())
+      .put('/v1/patients/me')
+      .set(strangerAuth)
+      .send({ firstName: 'Yabanci', lastName: 'Hasta', gender: 'unspecified' })
+      .expect(200);
+
+    const listRes = await request(http()).get('/v1/results').set(ownerAuth).expect(200);
+    const items = (listRes.body as Paginated<ResultSummary>).items;
+    const radiology = items.find((item) => item.type === 'radiology')!;
+    const lab = items.find((item) => item.type === 'laboratory' && item.status === 'ready')!;
+    expect(radiology).toBeDefined();
+
+    const pacsRes = await request(http())
+      .get(`/v1/results/${radiology.id}/pacs-viewer`)
+      .set(ownerAuth)
+      .expect(200);
+    expect((pacsRes.body as { viewerUrl: string; isMock: boolean }).viewerUrl).toContain('pacs-mock');
+    expect((pacsRes.body as { isMock: boolean }).isMock).toBe(true);
+
+    // Laboratory results do not have PACS links
+    await request(http()).get(`/v1/results/${lab.id}/pacs-viewer`).set(ownerAuth).expect(404);
+    // IDOR prevention
+    await request(http())
+      .get(`/v1/results/${radiology.id}/pacs-viewer`)
+      .set(strangerAuth)
+      .expect(404);
+  });
 });

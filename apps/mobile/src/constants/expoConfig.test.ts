@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { buildExpoConfig } from './expoConfig';
+import { buildExpoConfig } from '../../app.config';
 
 test('buildExpoConfig builds isolated development, preview, and production configs', () => {
   const dev = buildExpoConfig({ APP_ENV: 'development' });

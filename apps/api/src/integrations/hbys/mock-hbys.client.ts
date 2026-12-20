@@ -10,6 +10,7 @@ import type {
   HbysDoctorNoteInput,
   HbysDoctorNoteResult,
   HbysHospital,
+  HbysPacsViewerLink,
   HbysPatientMatchInput,
   HbysPatientMatchResult,
   HbysPostPaymentInput,
@@ -422,6 +423,36 @@ export class MockHbysClient implements HbysClient {
     };
     this.doctorNotesBySessionId.set(input.sessionId, result);
     return Promise.resolve(result);
+  }
+
+  async getPacsViewerUrl(
+    hbysPatientId: string,
+    hbysResultId: string,
+  ): Promise<HbysPacsViewerLink | null> {
+    const results = await this.listResults(hbysPatientId);
+    const match = results.find(
+      (item) => item.hbysResultId === hbysResultId && item.type === 'radiology',
+    );
+    if (!match) return null;
+
+    const uidSuffix = createHash('sha256')
+      .update(`pacs:${hbysPatientId}:${hbysResultId}`)
+      .digest('hex')
+      .slice(0, 12);
+    const token = createHash('sha256')
+      .update(`pacs-token:${hbysPatientId}:${hbysResultId}`)
+      .digest('hex')
+      .slice(0, 24);
+    const studyInstanceUid = `1.2.826.0.1.3680043.8.498.${BigInt(`0x${uidSuffix}`).toString()}`;
+    const expiresAt = new Date(Date.now() + 15 * MS_PER_MINUTE).toISOString();
+
+    return {
+      viewerUrl: `https://pacs-mock.optimed.example.invalid/viewer?study=${encodeURIComponent(studyInstanceUid)}&token=${token}`,
+      expiresAt,
+      studyInstanceUid,
+      modality: 'XR',
+      isMock: true,
+    };
   }
 
   /** Marks ~1 in 6 slots busy deterministically so the UI displays both free and busy slots. */

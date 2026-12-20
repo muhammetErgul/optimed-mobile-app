@@ -139,6 +139,18 @@ export default function AppointmentsScreen() {
                     })
                 : undefined
             }
+            onTelehealth={
+              segment === 'upcoming' && !isRelativeContext
+                ? (appt) =>
+                    router.push({
+                      pathname: '/appointments/telehealth',
+                      params: {
+                        appointmentId: appt.id,
+                        departmentName: appt.department.name,
+                      },
+                    })
+                : undefined
+            }
             cancelling={cancelMutation.isPending && cancelMutation.variables === item.id}
             readOnly={isRelativeContext}
           />

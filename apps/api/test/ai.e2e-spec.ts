@@ -338,4 +338,19 @@ describe('Appointment assistant (e2e)', () => {
     expect((emergencyRes.body as RecommendationResponse).emergencyFlag).toBe(true);
     expect((emergencyRes.body as RecommendationResponse).summary).toContain('112');
   });
+
+  it('routes complaints to matching departments, doctors, and non-diagnostic follow-up questions', async () => {
+    const user = await loginWithProfile('05002556677');
+
+    const res = await request(http())
+      .post('/v1/ai/appointments/chat')
+      .set(user.auth)
+      .send({ message: 'Dizimde ve omzumda ağrı var, uygun bölüm önerir misiniz?', locale: 'tr' })
+      .expect(201);
+    const body = res.body as AppointmentAssistantResponse;
+    expect(body.emergencyFlag).toBe(false);
+    expect(body.suggestedDepartments.some((dept) => dept.slug === 'ortopedi')).toBe(true);
+    expect(body.suggestedDoctors.length).toBeGreaterThan(0);
+    expect(body.followUpQuestions.length).toBeGreaterThan(0);
+  });
 });

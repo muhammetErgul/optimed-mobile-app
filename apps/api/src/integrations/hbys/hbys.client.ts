@@ -124,6 +124,14 @@ export interface HbysDoctorNoteResult {
   acceptedAt: string;
 }
 
+export interface HbysPacsViewerLink {
+  viewerUrl: string;
+  expiresAt: string;
+  studyInstanceUid: string;
+  modality: string;
+  isMock: boolean;
+}
+
 export interface HbysClient {
   listHospitals(): Promise<HbysHospital[]>;
   listDepartments(hospitalCode: string): Promise<HbysDepartment[]>;
@@ -137,6 +145,10 @@ export interface HbysClient {
     hbysPatientId: string,
     hbysResultId: string,
   ): Promise<HbysResultDocument | null>;
+  getPacsViewerUrl(
+    hbysPatientId: string,
+    hbysResultId: string,
+  ): Promise<HbysPacsViewerLink | null>;
   listPrescriptions(hbysPatientId: string): Promise<HbysPrescription[]>;
   postPayment(input: HbysPostPaymentInput): Promise<HbysPostPaymentResult>;
   submitDoctorNote(input: HbysDoctorNoteInput): Promise<HbysDoctorNoteResult>;

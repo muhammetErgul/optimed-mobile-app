@@ -33,6 +33,7 @@ export const contentPostItemSchema = z.object({
   bookmarksCount: z.number().int().nonnegative(),
   likedByMe: z.boolean(),
   bookmarkedByMe: z.boolean(),
+  personalized: z.boolean().default(false),
 });
 export type ContentPostItem = z.infer<typeof contentPostItemSchema>;
 
@@ -43,6 +44,10 @@ export const listContentPostsQuerySchema = paginationQuerySchema.extend({
     .enum(['true', 'false'])
     .optional()
     .transform((val) => val === 'true'),
+  personalized: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val !== 'false'),
 });
 export type ListContentPostsQuery = z.infer<typeof listContentPostsQuerySchema>;
 

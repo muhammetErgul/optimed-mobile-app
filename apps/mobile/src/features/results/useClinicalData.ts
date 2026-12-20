@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Linking } from 'react-native';
 import { fetchAccessiblePatients } from '@/services/patientService';
 import { openPdfDocument } from '@/services/pdfOpener';
 import { fetchPrescriptionDetail, fetchPrescriptions } from '@/services/prescriptionService';
 import { isMedicationReminderEnabled, setMedicationReminder } from '@/services/reminderService';
 import {
   fetchMetricHistory,
+  fetchPacsViewer,
   fetchResultDetail,
   fetchResultDocument,
   fetchResults,
@@ -59,6 +61,16 @@ export function useOpenResultPdf() {
     mutationFn: async (params: { resultId: string; patientId: string | null }) => {
       const doc = await fetchResultDocument(params.resultId, params.patientId);
       return openPdfDocument(doc);
+    },
+  });
+}
+
+export function useOpenPacsViewer() {
+  return useMutation({
+    mutationFn: async (params: { resultId: string; patientId: string | null }) => {
+      const link = await fetchPacsViewer(params.resultId, params.patientId);
+      await Linking.openURL(link.viewerUrl);
+      return link;
     },
   });
 }

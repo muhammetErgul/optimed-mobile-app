@@ -286,6 +286,84 @@ export function AppointmentAssistant() {
           <Text>{mutation.data.reply}</Text>
         </View>
       ) : null}
+
+      {mutation.data && mutation.data.suggestedDepartments.length > 0 ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="caption" bold tone="brand">
+            {t('ai.suggestedDepartments')}
+          </Text>
+          {mutation.data.suggestedDepartments.map((dept) => (
+            <OptionButton
+              key={dept.departmentId}
+              title={`${dept.name} · ${dept.hospitalName}`}
+              subtitle={dept.reason}
+              selected={department?.id === dept.departmentId}
+              onPress={() => {
+                setHospital({
+                  id: dept.hospitalId,
+                  code: '',
+                  name: dept.hospitalName,
+                  city: '',
+                  district: '',
+                });
+                setDepartment({
+                  id: dept.departmentId,
+                  hospitalId: dept.hospitalId,
+                  slug: dept.slug,
+                  name: dept.name,
+                });
+                setDoctor(null);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {mutation.data && mutation.data.suggestedDoctors.length > 0 ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="caption" bold tone="brand">
+            {t('ai.suggestedDoctors')}
+          </Text>
+          {mutation.data.suggestedDoctors.map((doc) => (
+            <OptionButton
+              key={doc.doctorId}
+              title={[doc.title, doc.fullName].filter(Boolean).join(' ')}
+              subtitle={`${doc.departmentName} · ${doc.hospitalName}`}
+              selected={doctor?.id === doc.doctorId}
+              onPress={() => {
+                setDoctor({
+                  id: doc.doctorId,
+                  hospitalId: doc.hospitalId,
+                  departmentId: doc.departmentId,
+                  fullName: doc.fullName,
+                  title: doc.title,
+                  bio: null,
+                });
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {mutation.data && mutation.data.followUpQuestions.length > 0 ? (
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="caption" bold tone="secondary">
+            {t('ai.followUpQuestions')}
+          </Text>
+          {mutation.data.followUpQuestions.map((question) => (
+            <OptionButton
+              key={question}
+              title={question}
+              selected={false}
+              onPress={() => {
+                setMessage((prev) => (prev.trim() ? `${prev.trim()} ${question}` : question));
+                resetResult();
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+
       {mutation.data?.slots.map((slot) => (
         <View key={`${slot.doctorId}-${slot.startsAt}`} style={styles.slot}>
           <View style={styles.optionText}>

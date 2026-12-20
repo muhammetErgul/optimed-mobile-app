@@ -95,6 +95,7 @@ function AppGate() {
           <Stack.Screen name="appointments/new" />
           <Stack.Screen name="appointments/assistant" />
           <Stack.Screen name="appointments/triage" />
+          <Stack.Screen name="appointments/telehealth" />
           <Stack.Screen name="ai/calorie" />
           <Stack.Screen name="ai/recommendations" />
           <Stack.Screen name="results/[id]" />

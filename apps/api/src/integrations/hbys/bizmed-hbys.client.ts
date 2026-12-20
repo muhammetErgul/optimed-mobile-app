@@ -9,6 +9,7 @@ import type {
   HbysDoctorNoteInput,
   HbysDoctorNoteResult,
   HbysHospital,
+  HbysPacsViewerLink,
   HbysPatientMatchInput,
   HbysPatientMatchResult,
   HbysPostPaymentInput,
@@ -71,6 +72,14 @@ export class BizmedHbysClient implements HbysClient {
     _hbysResultId: string,
   ): Promise<HbysResultDocument | null> {
     // TODO(bizmed): Map official signed PDF report download endpoint from BizMed / LIS.
+    return this.notImplemented();
+  }
+
+  getPacsViewerUrl(
+    _hbysPatientId: string,
+    _hbysResultId: string,
+  ): Promise<HbysPacsViewerLink | null> {
+    // TODO(bizmed): Map one-time signed PACS web viewer URL endpoint (tetkik.optimed.com.tr / DICOMweb).
     return this.notImplemented();
   }
 

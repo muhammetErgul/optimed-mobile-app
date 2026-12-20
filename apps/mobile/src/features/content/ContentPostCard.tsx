@@ -43,7 +43,10 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
             {timestamp}
           </Text>
         </View>
-        <Badge label={categoryLabel} tone={visual.badgeTone} />
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Badge label={categoryLabel} tone={visual.badgeTone} />
+          {post.personalized ? <Badge label={t('feed.personalizedBadge')} tone="info" /> : null}
+        </View>
       </View>
 
       {post.imageUrl ? (

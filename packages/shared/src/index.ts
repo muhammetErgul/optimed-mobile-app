@@ -17,3 +17,5 @@ export * from './notification';
 export * from './content';
 export * from './whatsapp';
 export * from './analytics';
+export * from './telehealth';
+export * from './marketing';

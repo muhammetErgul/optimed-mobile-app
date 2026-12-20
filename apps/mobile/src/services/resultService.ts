@@ -1,10 +1,12 @@
 import {
   metricHistoryResponseSchema,
+  pacsViewerResponseSchema,
   paginatedSchema,
   resultDetailSchema,
   resultDocumentResponseSchema,
   resultSummarySchema,
   type MetricHistoryResponse,
+  type PacsViewerResponse,
   type Paginated,
   type ResultDetail,
   type ResultDocumentResponse,
@@ -53,5 +55,15 @@ export function fetchResultDocument(
   const qs = patientId ? `?${new URLSearchParams({ patientId }).toString()}` : '';
   return api.get(`/v1/results/${encodeURIComponent(resultId)}/document${qs}`, {
     schema: resultDocumentResponseSchema,
+  });
+}
+
+export function fetchPacsViewer(
+  resultId: string,
+  patientId?: string | null,
+): Promise<PacsViewerResponse> {
+  const qs = patientId ? `?${new URLSearchParams({ patientId }).toString()}` : '';
+  return api.get(`/v1/results/${encodeURIComponent(resultId)}/pacs-viewer${qs}`, {
+    schema: pacsViewerResponseSchema,
   });
 }

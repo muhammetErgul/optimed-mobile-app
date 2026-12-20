@@ -1,14 +1,18 @@
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type {
+  AiLocale,
   AppointmentAssistantPreferences,
   AppointmentAssistantRequest,
   AppointmentAssistantResponse,
   AppointmentAssistantSlot,
+  SuggestedDepartment,
+  SuggestedDoctor,
 } from '@optimed/shared';
 import { appointmentAssistantResponseSchema } from '@optimed/shared';
 import { AppointmentsService } from '../appointments/appointments.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { defaultFollowUpQuestions, routeComplaintToDepartments } from './complaint-router';
 import { detectEmergency, emergencyGuidance } from './emergency-detector';
 import { AI_PROVIDER, type AiProvider } from './ai.provider';
 import { sanitizeUntrustedText } from './input-sanitizer';
@@ -68,6 +72,13 @@ export class AppointmentAssistantService {
     });
     const emergencyFlag = detectEmergency(message, request.locale);
     const slots = emergencyFlag ? [] : await this.findAvailableSlots(preferences);
+    const hasCompletePrefs = Boolean(
+      preferences.hospitalId && preferences.departmentId && preferences.doctorId && preferences.date,
+    );
+    const suggestions =
+      emergencyFlag || hasCompletePrefs
+        ? { suggestedDepartments: [], suggestedDoctors: [], followUpQuestions: [] }
+        : await this.findSuggestions(message, preferences, request.locale);
     const providerReply = emergencyFlag
       ? emergencyGuidance(request.locale)
       : await this.provider.respond({
@@ -107,9 +118,80 @@ export class AppointmentAssistantService {
         reply,
         emergencyFlag,
         slots,
+        suggestedDepartments: suggestions.suggestedDepartments,
+        suggestedDoctors: suggestions.suggestedDoctors,
+        followUpQuestions: suggestions.followUpQuestions,
       }),
       patientId: user.patient?.id ?? null,
     };
+  }
+
+  private async findSuggestions(
+    message: string,
+    preferences: AppointmentAssistantPreferences,
+    locale: AiLocale,
+  ): Promise<{
+    suggestedDepartments: SuggestedDepartment[];
+    suggestedDoctors: SuggestedDoctor[];
+    followUpQuestions: string[];
+  }> {
+    const routes = routeComplaintToDepartments(message, 3);
+    const followUpQuestions = defaultFollowUpQuestions(locale);
+    if (routes.length === 0) {
+      return { suggestedDepartments: [], suggestedDoctors: [], followUpQuestions };
+    }
+
+    const hospitals = await this.catalog.listHospitals({ page: 1, pageSize: CATALOG_PAGE_SIZE });
+    const hospital = preferences.hospitalId
+      ? hospitals.items.find((item) => item.id === preferences.hospitalId)
+      : hospitals.items[0];
+    if (!hospital) {
+      return { suggestedDepartments: [], suggestedDoctors: [], followUpQuestions };
+    }
+
+    const departments = await this.catalog.listDepartments({
+      hospitalId: hospital.id,
+      page: 1,
+      pageSize: CATALOG_PAGE_SIZE,
+    });
+
+    const suggestedDepartments: SuggestedDepartment[] = [];
+    for (const route of routes) {
+      const dept = departments.items.find((item) => item.slug === route.slug);
+      if (!dept) continue;
+      suggestedDepartments.push({
+        departmentId: dept.id,
+        hospitalId: hospital.id,
+        hospitalName: hospital.name,
+        slug: dept.slug,
+        name: dept.name,
+        reason: route.reason[locale],
+      });
+    }
+
+    const suggestedDoctors: SuggestedDoctor[] = [];
+    if (suggestedDepartments.length > 0) {
+      const primaryDept = suggestedDepartments[0]!;
+      const doctors = await this.catalog.listDoctors({
+        hospitalId: hospital.id,
+        departmentId: primaryDept.departmentId,
+        page: 1,
+        pageSize: 4,
+      });
+      for (const doc of doctors.items.slice(0, 4)) {
+        suggestedDoctors.push({
+          doctorId: doc.id,
+          departmentId: doc.departmentId,
+          hospitalId: doc.hospitalId,
+          fullName: doc.fullName,
+          title: doc.title ?? '',
+          departmentName: primaryDept.name,
+          hospitalName: hospital.name,
+        });
+      }
+    }
+
+    return { suggestedDepartments, suggestedDoctors, followUpQuestions };
   }
 
   private async findAvailableSlots(

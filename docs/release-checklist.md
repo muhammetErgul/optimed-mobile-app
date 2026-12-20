@@ -48,7 +48,8 @@
 ## 6. Yayın ve Geri Alma (Rollback)
 
 - [ ] DB migration provası staging'de tamamlandı ve yedekten dönüş doğrulandı.
-- [ ] API canlı ortamında `NODE_ENV=production`, `THROTTLE_ENABLED=true`, doğru `TRUST_PROXY_HOPS`, `PATIENT_SELF_REFUND_ENABLED=false` ve üretim sürücüleri doğrulandı.
+- [ ] API canlı ortamında `NODE_ENV=production`, `THROTTLE_ENABLED=true`, doğru `TRUST_PROXY_HOPS`, `PATIENT_SELF_REFUND_ENABLED=false` ve üretim sürücüleri (`TELEHEALTH_ENABLED`/`TELEHEALTH_DRIVER`, `AD_ATTRIBUTION_DRIVER`, `CMS_DRIVER`) doğrulandı.
+- [ ] Kalan eksikler ve adaptör gerekçeleri [roadmap-gaps.md](./roadmap-gaps.md) ile gözden geçirildi.
 - [ ] Kademeli yayın (ör. Google Play dahili -> %10 -> %50 -> %100; iOS TestFlight -> aşamalı yayın) planlandı.
 - [ ] Kritik hata durumunda API imaj rollback + özellik bayrağı kapatma + mağaza yayını duraklatma sorumluları belirlendi.
 

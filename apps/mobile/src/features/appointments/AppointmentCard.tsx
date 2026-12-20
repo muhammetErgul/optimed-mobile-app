@@ -16,6 +16,7 @@ interface Props {
   appointment: AppointmentItem;
   onCancel: (id: string) => void;
   onTriage?: (appointment: AppointmentItem) => void;
+  onTelehealth?: (appointment: AppointmentItem) => void;
   cancelling: boolean;
   readOnly?: boolean;
 }
@@ -40,6 +41,7 @@ export function AppointmentCard({
   appointment,
   onCancel,
   onTriage,
+  onTelehealth,
   cancelling,
   readOnly = false,
 }: Props) {
@@ -144,6 +146,27 @@ export function AppointmentCard({
             <Ionicons name="document-text-outline" size={16} color={colors.primary} />
             <Text variant="caption" bold style={{ color: colors.primary }}>
               {t('appointments.triageButton')}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {canCancel && onTelehealth ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('appointments.telehealthButton')}
+            onPress={() => onTelehealth(appointment)}
+            style={({ pressed }) => [
+              styles.triageBtn,
+              {
+                borderColor: colors.info,
+                backgroundColor: colors.infoLight,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="videocam-outline" size={16} color={colors.info} />
+            <Text variant="caption" bold style={{ color: colors.info }}>
+              {t('appointments.telehealthButton')}
             </Text>
           </Pressable>
         ) : null}

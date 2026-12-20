@@ -45,7 +45,9 @@ export function extractLanHostFromExpoUri(rawUri?: string | null): string | null
  */
 export function resolveApiBaseUrl(input: ResolveApiBaseUrlInput): string {
   const port = input.apiPort ?? DEFAULT_API_PORT;
-  const fromEnv = input.envUrl?.trim() || input.extraApiUrl?.trim();
+  const rawEnvUrl = typeof input.envUrl === 'string' ? input.envUrl.trim() : '';
+  const rawExtraUrl = typeof input.extraApiUrl === 'string' ? input.extraApiUrl.trim() : '';
+  const fromEnv = rawEnvUrl || rawExtraUrl;
   if (fromEnv) {
     const normalized = fromEnv.replace(/\/$/, '');
     if (input.appEnv === 'production' && !normalized.startsWith('https://')) {

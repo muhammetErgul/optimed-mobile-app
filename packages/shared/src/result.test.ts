@@ -1,6 +1,11 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { medicationItemSchema, metricHistoryResponseSchema, resultDetailSchema } from './index';
+import {
+  medicationItemSchema,
+  metricHistoryResponseSchema,
+  pacsViewerResponseSchema,
+  resultDetailSchema,
+} from './index';
 
 const SAMPLE_ID = '2b5a4e2c-8d6f-4d34-9b0a-6c1d7f1e9a10';
 
@@ -76,5 +81,30 @@ test('metricHistoryResponseSchema validates historical trend series', () => {
       ],
     }).success,
     true,
+  );
+});
+
+test('pacsViewerResponseSchema validates signed mock viewer URLs and rejects invalid URLs', () => {
+  assert.equal(
+    pacsViewerResponseSchema.safeParse({
+      resultId: SAMPLE_ID,
+      viewerUrl: 'https://pacs-mock.optimed.example.invalid/viewer?study=1.2.3&token=abc',
+      expiresAt: '2026-12-19T22:00:00.000Z',
+      studyInstanceUid: '1.2.826.0.1.3680043.8.498.123456',
+      modality: 'XR',
+      isMock: true,
+    }).success,
+    true,
+  );
+  assert.equal(
+    pacsViewerResponseSchema.safeParse({
+      resultId: SAMPLE_ID,
+      viewerUrl: 'not-a-url',
+      expiresAt: '2026-12-19T22:00:00.000Z',
+      studyInstanceUid: '1.2.3',
+      modality: 'XR',
+      isMock: true,
+    }).success,
+    false,
   );
 });

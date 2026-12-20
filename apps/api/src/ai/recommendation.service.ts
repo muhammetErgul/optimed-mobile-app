@@ -6,6 +6,7 @@ import {
   type RecommendationItem,
   type RecommendationRequest,
   type RecommendationResponse,
+  type SuggestedService,
 } from '@optimed/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { storedResultValuesSchema } from '../results/results.service';
@@ -31,6 +32,59 @@ function resolveAgeGroup(birthDate: Date | null | undefined): RecommendationAgeG
   if (age < 18) return 'child';
   if (age >= 65) return 'senior';
   return 'adult';
+}
+
+function attachSuggestedServices(
+  items: RecommendationItem[],
+  ageGroup: RecommendationAgeGroup,
+  activeCampaign: { id: string; title: string } | null,
+): RecommendationItem[] {
+  const catalogByCategory: Record<
+    RecommendationItem['category'],
+    Omit<SuggestedService, 'campaignId' | 'campaignTitle'> | null
+  > = {
+    checkup:
+      ageGroup === 'child'
+        ? {
+            serviceCode: 'PED-CHECKUP',
+            title: 'Çocuk Gelişim Check-Up Paketi',
+            departmentSlug: 'cocuk-sagligi',
+            unitPrice: 2200,
+          }
+        : {
+            serviceCode: 'CHK-FULL',
+            title: 'Kapsamlı Check-Up Paketi',
+            departmentSlug: 'dahiliye',
+            unitPrice: 4000,
+          },
+    followup: {
+      serviceCode: 'LAB-FOLLOWUP',
+      title: 'Kontrol Laboratuvar Paneli',
+      departmentSlug: 'dahiliye',
+      unitPrice: 1250,
+    },
+    preventive: {
+      serviceCode: 'CHK-CARDIO',
+      title: 'Kalp ve Genel Tarama Paketi',
+      departmentSlug: 'kardiyoloji',
+      unitPrice: 2800,
+    },
+    preparation: null,
+  };
+
+  return items.map((item) => {
+    const base = catalogByCategory[item.category];
+    return {
+      ...item,
+      suggestedService: base
+        ? {
+            ...base,
+            campaignId: activeCampaign?.id ?? null,
+            campaignTitle: activeCampaign?.title ?? null,
+          }
+        : null,
+    };
+  });
 }
 
 function buildRecommendationItems(params: {
@@ -67,6 +121,7 @@ function buildRecommendationItems(params: {
                 ? 'يمكنك إكمال الملخص قبل الزيارة وإحضار تقاريرك الحديثة إن وجدت.'
                 : 'Consider completing the pre-visit summary and keeping recent reports handy.',
       suggestedDepartmentSlug: null,
+      suggestedService: null,
     });
   }
 
@@ -94,6 +149,7 @@ function buildRecommendationItems(params: {
                 ? 'يُوصى بمناقشة القيم خارج النطاق المرجعي مع طبيبك.'
                 : 'Values outside the listed reference range are best reviewed with your clinician.',
       suggestedDepartmentSlug: 'dahiliye',
+      suggestedService: null,
     });
   }
 
@@ -140,6 +196,7 @@ function buildRecommendationItems(params: {
                 ? 'يمكنك جدولة فحوصات عامة دورية للوقاية.'
                 : 'Routine general visits help keep preventive screenings on track.',
     suggestedDepartmentSlug: ageGroup === 'child' ? 'cocuk-sagligi' : 'dahiliye',
+    suggestedService: null,
   });
 
   if (focusArea === 'preventive' || focusArea === 'general' || focusArea === 'checkup') {
@@ -166,6 +223,7 @@ function buildRecommendationItems(params: {
                 ? 'احتفظ بملاحظات مختصرة عن النوم والنشاط والوجبات لمشاركتها مع الطبيب.'
                 : 'Keeping brief notes on sleep, activity, and meals can make checkups more productive.',
       suggestedDepartmentSlug: null,
+      suggestedService: null,
     });
   }
 
@@ -293,15 +351,27 @@ export class RecommendationService {
       this.logger,
     );
 
+    const activeCampaign = emergencyFlag
+      ? null
+      : await this.prisma.campaign.findFirst({
+          where: { isActive: true, deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, title: true },
+        });
+
     const items = emergencyFlag
       ? []
-      : buildRecommendationItems({
-          locale: request.locale,
+      : attachSuggestedServices(
+          buildRecommendationItems({
+            locale: request.locale,
+            ageGroup,
+            focusArea,
+            abnormalMetricCount,
+            upcomingAppointmentCount,
+          }),
           ageGroup,
-          focusArea,
-          abnormalMetricCount,
-          upcomingAppointmentCount,
-        });
+          activeCampaign,
+        );
 
     const sessionId = await persistAiSession(this.prisma, {
       userId,

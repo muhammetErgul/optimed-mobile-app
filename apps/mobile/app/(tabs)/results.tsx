@@ -51,29 +51,34 @@ function FeaturedLabCard({
   const previewMetrics = (detailQuery.data?.metrics ?? []).slice(0, 2);
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={summary.title} onPress={onOpenDetail}>
-      <Card>
-        <View style={styles.featuredTop}>
-          <Badge label={t('results.readyBadge')} tone="success" icon="checkmark-circle" />
-          {summary.hasDocument ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('results.openPdf')}
-              onPress={() => pdfMutation.mutate({ resultId: summary.id, patientId })}
-              style={({ pressed }) => [
-                styles.pdfRoundButton,
-                {
-                  borderColor: colors.info,
-                  backgroundColor: colors.surface,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-            >
-              <Ionicons name="document-text" size={18} color={colors.info} />
-            </Pressable>
-          ) : null}
-        </View>
+    <Card>
+      <View style={styles.featuredTop}>
+        <Badge label={t('results.readyBadge')} tone="success" icon="checkmark-circle" />
+        {summary.hasDocument ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('results.openPdf')}
+            onPress={() => pdfMutation.mutate({ resultId: summary.id, patientId })}
+            style={({ pressed }) => [
+              styles.pdfRoundButton,
+              {
+                borderColor: colors.info,
+                backgroundColor: colors.surface,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="document-text" size={18} color={colors.info} />
+          </Pressable>
+        ) : null}
+      </View>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={summary.title}
+        onPress={onOpenDetail}
+        style={({ pressed }) => [styles.featuredBody, pressed ? { opacity: 0.85 } : null]}
+      >
         <Text variant="subtitle" bold tone="brand">
           {summary.title}
         </Text>
@@ -93,8 +98,8 @@ function FeaturedLabCard({
             ))}
           </View>
         ) : null}
-      </Card>
-    </Pressable>
+      </Pressable>
+    </Card>
   );
 }
 
@@ -343,6 +348,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  featuredBody: {
+    gap: spacing.sm,
   },
   pdfRoundButton: {
     width: MIN_TOUCH_TARGET,

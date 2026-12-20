@@ -74,6 +74,7 @@ test('aiModulesApi calls all 4 module endpoints and validates responses', async 
         title: 'Yıllık kontrol',
         description: 'Planlanabilir.',
         suggestedDepartmentSlug: 'dahiliye',
+        suggestedService: null,
       },
     ],
     emergencyFlag: false,

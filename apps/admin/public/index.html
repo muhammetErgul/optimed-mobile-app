@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Optimed Yönetim ve Kurum Portalı</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Optimed Yönetim &amp; Kurum Portalı</h1>
+        <p class="subtitle">Kampanya, Anlaşmalı Kurum, İçerik/CMS ve Pazarlama Yönetimi</p>
+      </div>
+      <span id="auth-status" class="badge">Oturum kapalı</span>
+    </header>
+
+    <main class="container">
+      <nav class="tabs" aria-label="Portal bölümleri">
+        <button data-tab="auth" class="tab active">Oturum</button>
+        <button data-tab="campaigns" class="tab">Kampanyalar</button>
+        <button data-tab="organizations" class="tab">Kurum Portalı</button>
+        <button data-tab="content" class="tab">İçerik &amp; CMS</button>
+        <button data-tab="marketing" class="tab">Pazarlama &amp; Reklam</button>
+      </nav>
+
+      <section id="tab-auth" class="panel card">
+        <h2>API Bağlantısı ve Yönetici Girişi</h2>
+        <label>API Adresi <input id="api-url" type="url" value="http://localhost:3000" /></label>
+        <label>Telefon <input id="auth-phone" type="tel" placeholder="05001112233" /></label>
+        <div class="row">
+          <button id="btn-otp-req" class="btn">OTP Gönder</button>
+          <input id="auth-code" type="text" maxlength="6" placeholder="6 haneli kod" />
+          <button id="btn-otp-verify" class="btn accent">Giriş Yap</button>
+        </div>
+        <p class="note">Oturum anahtarı yalnızca bellekte tutulur; tarayıcı depolamasına yazılmaz.</p>
+      </section>
+
+      <section id="tab-campaigns" class="panel card hidden">
+        <div class="row between">
+          <h2>Kampanya Yönetimi</h2>
+          <button id="btn-campaigns-load" class="btn">Listeyi Yenile</button>
+        </div>
+        <pre id="out-campaigns" class="output">Henüz veri yüklenmedi.</pre>
+      </section>
+
+      <section id="tab-organizations" class="panel card hidden">
+        <div class="row between">
+          <h2>Anlaşmalı Kurum Portalı</h2>
+          <button id="btn-orgs-load" class="btn">Kurumları Getir</button>
+        </div>
+        <label>Kurum ID <input id="org-id" type="text" placeholder="UUID" /></label>
+        <label>Çalışan CSV <textarea id="org-csv" rows="4" placeholder="employee_ref&#10;EMP-001"></textarea></label>
+        <div class="row">
+          <button id="btn-org-csv" class="btn accent">CSV İçe Aktar</button>
+          <button id="btn-org-report" class="btn">Toplu Raporu Göster</button>
+        </div>
+        <pre id="out-orgs" class="output">Henüz veri yüklenmedi.</pre>
+      </section>
+
+      <section id="tab-content" class="panel card hidden">
+        <div class="row between">
+          <h2>İçerik Akışı ve optimed.com.tr CMS</h2>
+          <div class="row">
+            <button id="btn-cms-sync" class="btn accent">CMS Senkronize Et</button>
+            <button id="btn-content-load" class="btn">İçerikleri Listele</button>
+          </div>
+        </div>
+        <pre id="out-content" class="output">Henüz veri yüklenmedi.</pre>
+      </section>
+
+      <section id="tab-marketing" class="panel card hidden">
+        <div class="row between">
+          <h2>Pazarlama ve Reklam İlişkilendirme (Attribution)</h2>
+          <button id="btn-marketing-load" class="btn">Özeti Getir</button>
+        </div>
+        <pre id="out-marketing" class="output">Henüz veri yüklenmedi.</pre>
+      </section>
+    </main>
+
+    <script type="module" src="/portal.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "@optimed/admin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.browser.json --noEmit",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@optimed/shared": "*"
+  }
+}

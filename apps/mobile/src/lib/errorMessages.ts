@@ -36,6 +36,8 @@ const KNOWN_API_CODES = [
   'content_post_not_found',
   'whatsapp_unavailable',
   'consent_required',
+  'telehealth_unavailable',
+  'telehealth_not_implemented',
 ] as const;
 type KnownApiCode = (typeof KNOWN_API_CODES)[number];
 

@@ -17,6 +17,7 @@ import { ConsentsModule } from './consents/consents.module';
 import { ContentModule } from './content/content.module';
 import { validateEnv, type Env } from './config/env';
 import { HealthModule } from './health/health.module';
+import { MarketingModule } from './marketing/marketing.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PatientsModule } from './patients/patients.module';
@@ -24,6 +25,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ResultsModule } from './results/results.module';
+import { TelehealthModule } from './telehealth/telehealth.module';
 import { UsersModule } from './users/users.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 
@@ -58,6 +60,8 @@ const DEFAULT_THROTTLE_LIMIT = 60;
     ContentModule,
     WhatsappModule,
     AnalyticsModule,
+    MarketingModule,
+    TelehealthModule,
     HealthModule,
   ],
   providers: [

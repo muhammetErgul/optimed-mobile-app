@@ -47,11 +47,35 @@ export const appointmentAssistantSlotSchema = z
   });
 export type AppointmentAssistantSlot = z.infer<typeof appointmentAssistantSlotSchema>;
 
+export const suggestedDepartmentSchema = z.object({
+  departmentId: z.string().uuid(),
+  hospitalId: z.string().uuid(),
+  hospitalName: z.string().min(1),
+  slug: z.string().min(1),
+  name: z.string().min(1),
+  reason: z.string().min(1).max(200),
+});
+export type SuggestedDepartment = z.infer<typeof suggestedDepartmentSchema>;
+
+export const suggestedDoctorSchema = z.object({
+  doctorId: z.string().uuid(),
+  departmentId: z.string().uuid(),
+  hospitalId: z.string().uuid(),
+  fullName: z.string().min(1),
+  title: z.string(),
+  departmentName: z.string().min(1),
+  hospitalName: z.string().min(1),
+});
+export type SuggestedDoctor = z.infer<typeof suggestedDoctorSchema>;
+
 export const appointmentAssistantResponseSchema = z.object({
   sessionId: z.string().uuid(),
   reply: z.string().min(1).max(2000),
   emergencyFlag: z.boolean(),
   slots: z.array(appointmentAssistantSlotSchema).max(5),
+  suggestedDepartments: z.array(suggestedDepartmentSchema).max(3).default([]),
+  suggestedDoctors: z.array(suggestedDoctorSchema).max(4).default([]),
+  followUpQuestions: z.array(z.string().min(1).max(200)).max(3).default([]),
 });
 export type AppointmentAssistantResponse = z.infer<typeof appointmentAssistantResponseSchema>;
 
@@ -166,11 +190,22 @@ export const recommendationRequestSchema = z.object({
 });
 export type RecommendationRequest = z.infer<typeof recommendationRequestSchema>;
 
+export const suggestedServiceSchema = z.object({
+  serviceCode: z.string().min(1).max(64),
+  title: z.string().min(1).max(160),
+  departmentSlug: z.string().min(1).max(80).nullable(),
+  unitPrice: z.number().positive(),
+  campaignId: z.string().uuid().nullable(),
+  campaignTitle: z.string().min(1).max(160).nullable(),
+});
+export type SuggestedService = z.infer<typeof suggestedServiceSchema>;
+
 export const recommendationItemSchema = z.object({
   category: z.enum(['checkup', 'followup', 'preventive', 'preparation']),
   title: z.string().min(1).max(160),
   description: z.string().min(1).max(500),
   suggestedDepartmentSlug: z.string().min(1).max(80).nullable(),
+  suggestedService: suggestedServiceSchema.nullable().default(null),
 });
 export type RecommendationItem = z.infer<typeof recommendationItemSchema>;
 

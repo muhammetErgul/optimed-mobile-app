@@ -75,3 +75,10 @@ Canlıya geçişte yapılacak işler için [kontrol listesine](./production-read
 - [ ] **Sentry / hata izleme:** Sıfır-PII Sentry zarf göndericisi API ve mobilde hazır (`SENTRY_DSN` / `EXPO_PUBLIC_SENTRY_DSN` tanımsızken kapalı). Canlıda Sentry bulut (EU/US) mu, kendi barındırılan (self-hosted) sunucu mu kullanılacak; KVKK/DPA onayı tamamlandı mı?
 - [ ] **Apple / Google mağaza hesapları ve kimlikler:** `apps/mobile/eas.json` için gerçek `appleId`, `ascAppId`, `appleTeamId`, Google Play hizmet hesabı ve harici hesap silme web talep URL'i kimden/ne zaman alınacak?
 - [ ] **Marka görselleri ve mağaza varlıkları:** Üretilen başlangıç ikon/splash PNG'leri (`apps/mobile/assets/images/`) onaylanacak mı, yoksa tasarım ekibinden final dosya ve mağaza ekran görüntüleri mi gelecek?
+
+## Faz B — Adaptörü Hazır, Canlı Onay Bekleyen Modüller
+
+- [ ] **e-Muayene (Uzaktan Sağlık):** `apps/api/src/telehealth` ve mobil ekran hazır (`TELEHEALTH_DRIVER=mock`, üretimde mock engelli). Sağlık Bakanlığı uzaktan sağlık mevzuat onayı, WebRTC SDK seçimi (LiveKit / Agora / Jitsi self-hosted), hekim ekranı entegrasyonu ve kalıcı mesaj saklama süresi nedir?
+- [ ] **Dijital Reklam / CMS / SEO (Google Ads, Meta CAPI, `optimed.com.tr`):** `apps/api/src/marketing` adaptörleri (`CapiPlaceholderAttributionProvider`, `OptimedWebCmsAdapter`) ve `parseUtmFromUrl` hazır. Kurumsal reklam hesap kimlikleri, izinli attribution politikası (ATT / KVKK), `optimed.com.tr` CMS API erişimi ve UTM şeması ne olacak?
+- [ ] **Web Yönetim & Kurum Portalı (`apps/admin`):** Temel portal (`apps/admin`, port `3001`) hazır. Canlıda kurumsal SSO/MFA, barındırma alan adı (HTTPS + IP kısıtı) ve ileri seviye kural/grafik arayüzleri istenecek mi?
+- [ ] **Gerçek PACS ve Mobil Kamera (`expo-image-picker`):** `GET /v1/results/:id/pacs-viewer` ve `mealImagePicker.ts` adaptörleri hazır; gerçek BizMed/PACS imzalı görüntüleyici ucu ile mobil kamera/galeri izin metinleri onaylanınca etkinleştirilecek.

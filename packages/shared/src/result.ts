@@ -87,3 +87,13 @@ export const resultDocumentResponseSchema = z.object({
   contentBase64: z.string().min(1),
 });
 export type ResultDocumentResponse = z.infer<typeof resultDocumentResponseSchema>;
+
+export const pacsViewerResponseSchema = z.object({
+  resultId: z.string().uuid(),
+  viewerUrl: z.string().url(),
+  expiresAt: z.string().datetime(),
+  studyInstanceUid: z.string().min(1),
+  modality: z.string().min(1),
+  isMock: z.boolean(),
+});
+export type PacsViewerResponse = z.infer<typeof pacsViewerResponseSchema>;

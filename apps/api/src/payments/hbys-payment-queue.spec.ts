@@ -24,6 +24,7 @@ function createStubHbys(postPayment: HbysClient['postPayment']): HbysClient {
     cancelAppointment: unimplemented,
     listResults: unimplemented,
     getResultDocument: unimplemented,
+    getPacsViewerUrl: unimplemented,
     listPrescriptions: unimplemented,
     postPayment,
     submitDoctorNote: unimplemented,

@@ -4,6 +4,8 @@ export { Card } from './Card';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Input } from './Input';
+export { PressableScale } from './PressableScale';
 export { Screen } from './Screen';
+export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { Skeleton } from './Skeleton';
 export { Text, type TextTone } from './Text';

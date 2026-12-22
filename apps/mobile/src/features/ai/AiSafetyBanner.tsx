@@ -18,10 +18,12 @@ export function AiSafetyBanner({ emergencyFlag = false, disclaimer }: Props) {
       <View
         style={[
           styles.banner,
-          { backgroundColor: colors.infoLight, borderColor: colors.info },
+          { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <Ionicons name="information-circle-outline" size={20} color={colors.info} />
+        <View style={[styles.iconTile, { backgroundColor: colors.infoLight }]}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.info} />
+        </View>
         <Text variant="caption" tone="secondary" style={styles.flexText}>
           {disclaimer ?? t('ai.disclaimer')}
         </Text>
@@ -59,11 +61,18 @@ const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   banner: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.sm + 4,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
+  },
+  iconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emergencyBox: {
     gap: spacing.sm,

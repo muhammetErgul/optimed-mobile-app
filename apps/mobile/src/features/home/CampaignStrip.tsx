@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { HorizontalCarousel } from '@/components/HorizontalCarousel';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Card, Text } from '@/components/ui';
+import { SmartImage } from '@/components/SmartImage';
+import { Badge, Card, PressableScale, Text } from '@/components/ui';
 import { primaryRuleBadgeLabel, useActiveCampaigns } from '@/features/campaigns/useCampaigns';
 import { useHospitalStore } from '@/store/hospitalStore';
 import { radius, spacing, useTheme } from '@/theme';
@@ -32,17 +34,16 @@ export function CampaignStrip() {
         emptyTitle={t('home.campaignsEmptyTitle')}
         emptyDescription={t('home.campaignsEmptyText')}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}
+        <HorizontalCarousel
+          snapInterval={CARD_WIDTH + spacing.md}
+          gap={spacing.md}
         >
           {items.map((campaign, idx) => {
             const badge = primaryRuleBadgeLabel(campaign);
             const bannerBg = idx % 2 === 0 ? colors.infoLight : colors.primaryLight;
             const bannerIcon = idx % 2 === 0 ? 'clipboard-outline' : 'heart-outline';
             return (
-              <Pressable
+              <PressableScale
                 key={campaign.id}
                 accessibilityRole="button"
                 accessibilityLabel={campaign.title}
@@ -51,11 +52,10 @@ export function CampaignStrip() {
                 <Card style={styles.card}>
                   <View style={[styles.bannerArea, { backgroundColor: bannerBg }]}>
                     {campaign.imageUrl ? (
-                      <Image
+                      <SmartImage
                         source={{ uri: campaign.imageUrl }}
-                        resizeMode="cover"
-                        accessibilityRole="image"
                         accessibilityLabel={campaign.title}
+                        fallbackIcon={bannerIcon}
                         style={StyleSheet.absoluteFill}
                       />
                     ) : (
@@ -82,17 +82,16 @@ export function CampaignStrip() {
                     </Text>
                   </View>
                 </Card>
-              </Pressable>
+              </PressableScale>
             );
           })}
-        </ScrollView>
+        </HorizontalCarousel>
       </QueryState>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.md },
   card: {
     width: CARD_WIDTH,
     padding: 0,

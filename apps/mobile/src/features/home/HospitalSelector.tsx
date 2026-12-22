@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { localizeHospitalTitle, resolveLocale } from '@optimed/shared';
 import { HOSPITAL_BRANCH_DIRECTORY, type HospitalBranchCode } from '@/constants/hospitals';
 import { HOSPITAL_IMAGES } from '@/constants/hospitalImages';
-import { Text } from '@/components/ui';
+import { HorizontalCarousel } from '@/components/HorizontalCarousel';
+import { SmartImage } from '@/components/SmartImage';
+import { PressableScale, Text } from '@/components/ui';
 import { fetchHospitals } from '@/services/catalogService';
 import { useHospitalStore } from '@/store/hospitalStore';
 import { radius, spacing, useTheme } from '@/theme';
@@ -54,10 +56,11 @@ export function HospitalSelector() {
 
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('home.selectHospital')}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+      <HorizontalCarousel
+        snapInterval={CARD_WIDTH + spacing.sm}
+        showIndicator
+        itemCount={options.length}
+        contentStyle={styles.row}
       >
         {options.map((hospital) => {
           const selected = hospital.code === selectedCode;
@@ -65,29 +68,28 @@ export function HospitalSelector() {
             ? HOSPITAL_IMAGES[hospital.code]
             : null;
           return (
-            <Pressable
+            <PressableScale
               key={hospital.code}
               accessibilityRole="radio"
               accessibilityLabel={hospital.title}
               accessibilityState={{ selected }}
               onPress={() => select(hospital.code, hospital.id)}
-              style={({ pressed }) => [
+              containerStyle={styles.cardContainer}
+              style={[
                 styles.card,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: selected ? colors.surfaceSelected : colors.surface,
                   borderColor: selected ? colors.primary : colors.border,
                   borderWidth: selected ? 2 : 1,
-                  opacity: pressed ? 0.9 : 1,
                 },
               ]}
             >
               {imageSource ? (
                 <View style={styles.imageWrap}>
-                  <Image
+                  <SmartImage
                     source={imageSource}
-                    resizeMode="cover"
-                    accessibilityRole="image"
                     accessibilityLabel={hospital.title}
+                    fallbackIcon="business-outline"
                     style={styles.image}
                   />
                   <View
@@ -132,18 +134,19 @@ export function HospitalSelector() {
                   </Text>
                 </View>
               </View>
-            </Pressable>
+            </PressableScale>
           );
         })}
-      </ScrollView>
+      </HorizontalCarousel>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.sm, paddingVertical: 2 },
+  row: { paddingVertical: 2 },
+  cardContainer: { width: CARD_WIDTH },
   card: {
-    width: CARD_WIDTH,
+    width: '100%',
     borderRadius: radius.xl,
     overflow: 'hidden',
   },

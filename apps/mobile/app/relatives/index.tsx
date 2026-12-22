@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import type { PatientRelative, RelativeInvitationResponse } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Button, Card, Screen, Text } from '@/components/ui';
+import { Button, Card, Screen, SegmentedControl, Text } from '@/components/ui';
 import { DependentPatientForm } from '@/features/patients/DependentPatientForm';
 import { InvitationClaimForm } from '@/features/patients/InvitationClaimForm';
 import { RelativeInvitationForm } from '@/features/patients/RelativeInvitationForm';
@@ -23,6 +23,8 @@ import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { spacing } from '@/theme';
 
+type ActionTab = 'invite' | 'claim' | 'dependent';
+
 function relationName(relation: PatientRelative, t: TFunction): string {
   return relation.relativeName ?? t('relatives.unknownName');
 }
@@ -34,6 +36,7 @@ function scopeNames(relation: PatientRelative, t: TFunction): string {
 export default function PatientRelationsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const [actionTab, setActionTab] = useState<ActionTab>('invite');
   const relations = usePatientRelations();
   const createInvitation = useCreateRelativeInvitation();
   const claimInvitation = useClaimRelativeInvitation();
@@ -178,34 +181,55 @@ export default function PatientRelationsScreen() {
         </Card>
       ) : null}
 
-      <RelativeInvitationForm
-        onSubmit={(input) => {
-          createInvitation.mutate(input, { onSuccess: setCreatedInvitation });
-        }}
-        loading={createInvitation.isPending}
-        error={createInvitation.error}
+      <SegmentedControl
+        value={actionTab}
+        onChange={setActionTab}
+        compact
+        options={[
+          { key: 'invite', label: t('relatives.actionInviteTab') },
+          { key: 'claim', label: t('relatives.actionClaimTab') },
+          { key: 'dependent', label: t('relatives.actionDependentTab') },
+        ]}
       />
 
-      <InvitationClaimForm
-        onSubmit={(code) => claimInvitation.mutate(code)}
-        loading={claimInvitation.isPending}
-        error={claimInvitation.error}
-      />
-      {claimInvitation.isSuccess ? (
-        <Text variant="caption" tone="success">
-          {t('relatives.claimPendingMessage')}
-        </Text>
+      {actionTab === 'invite' ? (
+        <RelativeInvitationForm
+          onSubmit={(input) => {
+            createInvitation.mutate(input, { onSuccess: setCreatedInvitation });
+          }}
+          loading={createInvitation.isPending}
+          error={createInvitation.error}
+        />
       ) : null}
 
-      <DependentPatientForm
-        onSubmit={(input) => createDependent.mutate(input)}
-        loading={createDependent.isPending}
-        error={createDependent.error}
-      />
-      {createDependent.isSuccess ? (
-        <Text variant="caption" tone="success">
-          {t('relatives.dependentCreatedMessage')}
-        </Text>
+      {actionTab === 'claim' ? (
+        <>
+          <InvitationClaimForm
+            onSubmit={(code) => claimInvitation.mutate(code)}
+            loading={claimInvitation.isPending}
+            error={claimInvitation.error}
+          />
+          {claimInvitation.isSuccess ? (
+            <Text variant="caption" tone="success">
+              {t('relatives.claimPendingMessage')}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      {actionTab === 'dependent' ? (
+        <>
+          <DependentPatientForm
+            onSubmit={(input) => createDependent.mutate(input)}
+            loading={createDependent.isPending}
+            error={createDependent.error}
+          />
+          {createDependent.isSuccess ? (
+            <Text variant="caption" tone="success">
+              {t('relatives.dependentCreatedMessage')}
+            </Text>
+          ) : null}
+        </>
       ) : null}
     </Screen>
   );

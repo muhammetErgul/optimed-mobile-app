@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatusName } from '@optimed/shared';
+import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Button, Card, Screen, Text, type BadgeTone } from '@/components/ui';
+import { Badge, Button, Card, PressableScale, Screen, Text, type BadgeTone } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
 import { formatTry } from '@/features/campaigns/useCampaigns';
 import { useMyOrders } from '@/features/payments/usePayments';
@@ -22,19 +23,17 @@ export default function PaymentsHistoryScreen() {
   const ordersQuery = useMyOrders();
 
   return (
-    <Screen>
-      <Button label={t('common.back')} variant="outline" onPress={() => router.back()} />
-
-      <Text variant="title" bold accessibilityRole="header">
-        {t('payments.historyTitle')}
-      </Text>
-      <Text variant="caption" tone="secondary">
-        {t('payments.historySubtitle')}
-      </Text>
+    <Screen showBrandHeader={false}>
+      <PageTopBar
+        title={t('payments.historyTitle')}
+        subtitle={t('payments.historySubtitle')}
+        onBack={() => router.back()}
+      />
 
       <Button
         label={t('payments.newCheckoutCta')}
         variant="accent"
+        icon="card-outline"
         onPress={() => router.push('/payments/checkout')}
       />
 
@@ -51,7 +50,7 @@ export default function PaymentsHistoryScreen() {
           {ordersQuery.data?.items.map((order) => {
             const firstItemTitle = order.items[0]?.title ?? t('payments.receiptTitle');
             return (
-              <Pressable
+              <PressableScale
                 key={order.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${firstItemTitle} ${formatTry(order.total)}`}
@@ -61,9 +60,9 @@ export default function PaymentsHistoryScreen() {
                     params: { id: order.id },
                   })
                 }
-                style={({ pressed }) => [styles.pressable, { opacity: pressed ? 0.85 : 1 }]}
+                style={styles.pressable}
               >
-                <Card>
+                <Card variant="interactive">
                   <View style={styles.headerRow}>
                     <Text bold style={{ flex: 1 }}>
                       {firstItemTitle}
@@ -78,12 +77,12 @@ export default function PaymentsHistoryScreen() {
                     <Text variant="caption" tone="secondary">
                       {formatAppointmentDateTimeTr(order.createdAt)}
                     </Text>
-                    <Text variant="bodyLarge" bold tone="brand">
+                    <Text variant="subtitle" bold tone="brand">
                       {formatTry(order.total)}
                     </Text>
                   </View>
                 </Card>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>

@@ -121,40 +121,22 @@ export function AppointmentCard({
           accessibilityLabel={t('appointments.directionsButton')}
           onPress={openDirections}
           style={({ pressed }) => [
-            styles.actionBtn,
-            {
-              borderColor: colors.info,
-              backgroundColor: colors.surface,
-              opacity: pressed ? 0.85 : 1,
-            },
+            styles.primaryAction,
+            { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
           ]}
         >
-          <Ionicons name="navigate-outline" size={16} color={colors.info} />
-          <Text variant="caption" bold numberOfLines={1} style={{ color: colors.info }}>
+          <Ionicons name="navigate-outline" size={16} color={colors.textOnPrimary} />
+          <Text
+            variant="caption"
+            bold
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={{ color: colors.textOnPrimary }}
+          >
             {t('appointments.directionsButton')}
           </Text>
         </Pressable>
-
-        {canCancel && onTriage ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('appointments.triageButton')}
-            onPress={() => onTriage(appointment)}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              {
-                borderColor: colors.primary,
-                backgroundColor: colors.primaryLight,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
-          >
-            <Ionicons name="document-text-outline" size={16} color={colors.primary} />
-            <Text variant="caption" bold numberOfLines={1} style={{ color: colors.primary }}>
-              {t('appointments.triageButton')}
-            </Text>
-          </Pressable>
-        ) : null}
 
         {canCancel && onTelehealth ? (
           <Pressable
@@ -162,8 +144,9 @@ export function AppointmentCard({
             accessibilityLabel={t('appointments.telehealthButton')}
             onPress={() => onTelehealth(appointment)}
             style={({ pressed }) => [
-              styles.actionBtn,
+              styles.primaryAction,
               {
+                borderWidth: 1,
                 borderColor: colors.info,
                 backgroundColor: colors.infoLight,
                 opacity: pressed ? 0.85 : 1,
@@ -171,34 +154,69 @@ export function AppointmentCard({
             ]}
           >
             <Ionicons name="videocam-outline" size={16} color={colors.info} />
-            <Text variant="caption" bold numberOfLines={1} style={{ color: colors.info }}>
+            <Text
+              variant="caption"
+              bold
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={{ color: colors.info }}
+            >
               {t('appointments.telehealthButton')}
             </Text>
           </Pressable>
         ) : null}
+      </View>
 
-        {canCancel ? (
+      {canCancel ? (
+        <View style={styles.secondaryRow}>
+          {onTriage ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('appointments.triageButton')}
+              onPress={() => onTriage(appointment)}
+              style={({ pressed }) => [styles.ghostAction, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Ionicons name="document-text-outline" size={16} color={colors.primary} />
+              <Text
+                variant="caption"
+                bold
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                tone="brand"
+              >
+                {t('appointments.triageButton')}
+              </Text>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('appointments.cancelButton')}
             disabled={cancelling}
             onPress={askCancel}
             style={({ pressed }) => [
-              styles.actionBtn,
-              {
-                borderColor: colors.error,
-                backgroundColor: colors.surface,
-                opacity: cancelling ? 0.5 : pressed ? 0.75 : 1,
-              },
+              styles.ghostAction,
+              { opacity: cancelling ? 0.5 : pressed ? 0.7 : 1 },
             ]}
           >
             <Ionicons name="close-circle-outline" size={16} color={colors.error} />
-            <Text variant="caption" bold numberOfLines={1} tone="error">
+            <Text
+              variant="caption"
+              bold
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              tone="error"
+            >
               {t('appointments.cancelButton')}
             </Text>
           </Pressable>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -233,17 +251,27 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     marginTop: spacing.xs,
   },
-  actionBtn: {
+  primaryAction: {
     flexGrow: 1,
     flexBasis: '46%',
-    minWidth: 124,
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     borderRadius: radius.md,
-    borderWidth: 1,
     paddingHorizontal: spacing.sm,
+  },
+  secondaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  ghostAction: {
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.xs,
   },
 });

@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { MetricHistoryResponse } from '@optimed/shared';
 import { Card, Text } from '@/components/ui';
+import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
 import { spacing, useTheme } from '@/theme';
 import { computeChartGeometry } from './medicationReminders';
 
@@ -17,6 +19,7 @@ const PAD_X = 28;
 export function TrendChart({ history }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   if (history.points.length === 0) {
     return (
@@ -36,6 +39,9 @@ export function TrendChart({ history }: Props) {
   );
 
   const polylinePoints = geom.coords.map((c) => `${c.x},${c.y}`).join(' ');
+  const selectedPoint =
+    selectedIdx !== null ? (history.points[selectedIdx] ?? null) : null;
+  const selectedCoord = selectedIdx !== null ? (geom.coords[selectedIdx] ?? null) : null;
 
   return (
     <Card>
@@ -89,18 +95,31 @@ export function TrendChart({ history }: Props) {
 
           {geom.coords.map((c, idx) => {
             const dotColor = c.flag === 'normal' ? colors.primary : colors.accent;
+            const isSelected = idx === selectedIdx;
             return (
               <Circle
                 key={`dot-${idx}`}
                 cx={c.x}
                 cy={c.y}
-                r={5}
+                r={isSelected ? 7 : 5}
                 fill={dotColor}
-                stroke={colors.surface}
+                stroke={isSelected ? colors.textPrimary : colors.surface}
                 strokeWidth={2}
+                onPress={() => setSelectedIdx(isSelected ? null : idx)}
               />
             );
           })}
+
+          {geom.coords.map((c, idx) => (
+            <Circle
+              key={`hit-${idx}`}
+              cx={c.x}
+              cy={c.y}
+              r={18}
+              fill="transparent"
+              onPress={() => setSelectedIdx(idx === selectedIdx ? null : idx)}
+            />
+          ))}
 
           {geom.coords.map((c, idx) => (
             <SvgText
@@ -130,6 +149,29 @@ export function TrendChart({ history }: Props) {
           ))}
         </Svg>
       </View>
+
+      {selectedPoint && selectedCoord ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={{
+            borderRadius: 12,
+            padding: spacing.sm,
+            backgroundColor: colors.surfaceSelected,
+            gap: 2,
+          }}
+        >
+          <Text variant="caption" tone="secondary">
+            {formatAppointmentDateTimeTr(selectedPoint.performedAt)}
+          </Text>
+          <Text bold tone="brand">
+            {`${selectedPoint.value}${history.unit ? ` ${history.unit}` : ''} · ${t(`results.flag_${selectedCoord.flag}`)}`}
+          </Text>
+        </View>
+      ) : (
+        <Text variant="caption" tone="secondary">
+          {t('results.trendTapHint')}
+        </Text>
+      )}
     </Card>
   );
 }

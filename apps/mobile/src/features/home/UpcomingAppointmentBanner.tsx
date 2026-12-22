@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AvatarCircle } from '@/components/AvatarCircle';
-import { Badge, Card, Skeleton, Text } from '@/components/ui';
+import { Badge, Card, PressableScale, Skeleton, Text } from '@/components/ui';
 import {
   formatAppointmentDateTimeTr,
   formatDoctorDisplayName,
@@ -37,33 +37,38 @@ export function UpcomingAppointmentBanner() {
 
   if (!upcoming) {
     return (
-      <Card>
-        <View style={styles.headerRow}>
-          <Text variant="caption" bold tone="secondary">
+      <Card style={styles.passCard}>
+        <View
+          style={[
+            styles.passHeader,
+            { backgroundColor: colors.surfaceSelected, borderBottomColor: colors.border },
+          ]}
+        >
+          <Text variant="caption" bold tone="brand">
             {t('home.upcomingHeading')}
           </Text>
           <Badge label={t('home.quickAppointment')} tone="info" />
         </View>
-        <Text bold tone="brand">
-          {t('home.noUpcomingTitle')}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {t('home.noUpcomingSubtitle')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('appointments.newButton')}
-          onPress={() => router.push('/appointments/new')}
-          style={({ pressed }) => [
-            styles.ctaButton,
-            { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
-          ]}
-        >
-          <Ionicons name="calendar-outline" size={16} color={colors.textOnPrimary} />
-          <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
-            {t('appointments.newButton')}
+        <View style={styles.passBody}>
+          <Text bold tone="brand">
+            {t('home.noUpcomingTitle')}
           </Text>
-        </Pressable>
+          <Text variant="caption" tone="secondary">
+            {t('home.noUpcomingSubtitle')}
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('appointments.newButton')}
+            haptic
+            onPress={() => router.push('/appointments/new')}
+            style={[styles.ctaButton, { backgroundColor: colors.primary }]}
+          >
+            <Ionicons name="calendar-outline" size={16} color={colors.textOnPrimary} />
+            <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
+              {t('appointments.newButton')}
+            </Text>
+          </PressableScale>
+        </View>
       </Card>
     );
   }
@@ -73,58 +78,70 @@ export function UpcomingAppointmentBanner() {
     : upcoming.department.name;
 
   return (
-    <Card>
-      <View style={styles.headerRow}>
-        <Text variant="caption" bold tone="secondary">
-          {t('home.upcomingHeading')}
-        </Text>
+    <Card style={styles.passCard}>
+      <View
+        style={[
+          styles.passHeader,
+          { backgroundColor: colors.surfaceSelected, borderBottomColor: colors.border },
+        ]}
+      >
+        <View style={styles.passHeaderLeft}>
+          <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+          <Text variant="caption" bold tone="brand">
+            {t('home.upcomingHeading')}
+          </Text>
+        </View>
         <Badge label={t('home.reminderBadge')} tone="info" />
       </View>
 
-      <View style={styles.doctorRow}>
-        <AvatarCircle
-          name={doctorName}
-          photoUrl={upcoming.doctor?.photoUrl}
-          size={48}
-          variant="primary"
-        />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text bold tone="brand" numberOfLines={2}>
-            {doctorName}
-          </Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
-            {upcoming.department.name}
-          </Text>
+      <View style={styles.passBody}>
+        <View style={styles.doctorRow}>
+          <AvatarCircle
+            name={doctorName}
+            photoUrl={upcoming.doctor?.photoUrl}
+            size={48}
+            variant="primary"
+          />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text bold tone="brand" numberOfLines={2}>
+              {doctorName}
+            </Text>
+            <Text variant="caption" tone="secondary" numberOfLines={1}>
+              {upcoming.department.name}
+            </Text>
+          </View>
+
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('home.detailButton')}
+            haptic
+            onPress={() => router.navigate('/appointments')}
+            style={[styles.detailPill, { backgroundColor: colors.primary }]}
+          >
+            <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
+              {t('home.detailButton')}
+            </Text>
+          </PressableScale>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.detailButton')}
-          onPress={() => router.navigate('/appointments')}
-          style={({ pressed }) => [
-            styles.detailPill,
-            { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
-          ]}
-        >
-          <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
-            {t('home.detailButton')}
-          </Text>
-        </Pressable>
-      </View>
+        <View style={[styles.metaStrip, { borderTopColor: colors.border }]}>
+          <View style={[styles.datePill, { backgroundColor: colors.infoLight }]}>
+            <Ionicons name="calendar-outline" size={14} color={colors.info} />
+            <Text
+              variant="caption"
+              bold
+              style={{ color: colors.info, fontSize: 11.5, lineHeight: 15 }}
+            >
+              {formatAppointmentDateTimeTr(upcoming.startsAt)}
+            </Text>
+          </View>
 
-      <View style={styles.metaRow}>
-        <View style={[styles.datePill, { backgroundColor: colors.info }]}>
-          <Ionicons name="calendar-outline" size={14} color={colors.textOnPrimary} />
-          <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
-            {formatAppointmentDateTimeTr(upcoming.startsAt)}
-          </Text>
-        </View>
-
-        <View style={styles.locationInline}>
-          <Ionicons name="location-sharp" size={14} color={colors.textSecondary} />
-          <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
-            {upcoming.hospital.name}
-          </Text>
+          <View style={styles.locationInline}>
+            <Ionicons name="location-sharp" size={14} color={colors.textSecondary} />
+            <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
+              {upcoming.hospital.name}
+            </Text>
+          </View>
         </View>
       </View>
     </Card>
@@ -132,10 +149,32 @@ export function UpcomingAppointmentBanner() {
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
+  passCard: {
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+  },
+  passHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 4,
+    borderBottomWidth: 1,
+  },
+  passHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  passBody: {
+    padding: spacing.md,
     gap: spacing.sm,
   },
   doctorRow: {
@@ -145,30 +184,31 @@ const styles = StyleSheet.create({
   },
   detailPill: {
     flexShrink: 0,
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metaRow: {
+  metaStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginTop: spacing.xs,
+    borderTopWidth: 1,
+    paddingTop: spacing.sm,
   },
   datePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: radius.pill,
   },
   locationInline: {
     flex: 1,
-    minWidth: 120,
+    minWidth: 165,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -180,6 +220,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
 });

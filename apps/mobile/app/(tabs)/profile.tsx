@@ -1,20 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { upsertPatientProfileSchema } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
-import { Button, Card, ErrorState, Input, Screen, Skeleton, Text } from '@/components/ui';
+import { OptimedWordmark } from '@/components/OptimedWordmark';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Input,
+  PressableScale,
+  Screen,
+  SegmentedControl,
+  Skeleton,
+  Text,
+} from '@/components/ui';
 import { APP_VERSION } from '@/constants/config';
 import { OPTIMED_SOCIAL_LINKS } from '@/constants/optimedBrand';
 import { useLogout } from '@/features/auth/useAuth';
 import { OrganizationPortalBanner } from '@/features/organizations/OrganizationPortalBanner';
 import { useAccessiblePatients } from '@/features/results/useClinicalData';
 import { WhatsappContactModal } from '@/features/whatsapp/WhatsappContactModal';
-import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, setAppLanguage } from '@/i18n';
+import {
+  isSupportedLanguage,
+  LANGUAGE_NAMES,
+  setAppLanguage,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '@/i18n';
 import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { ApiRequestError } from '@/services/apiClient';
@@ -23,6 +41,8 @@ import { usePatientContextStore } from '@/store/patientContextStore';
 import { type ThemeMode } from '@/store/themeStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const OPTIMED_LOGO_LIGHT = require('../../assets/images/logo-light.png') as number;
 const HTTP_NOT_FOUND = 404;
 
 interface ProfileFormValues {
@@ -33,46 +53,81 @@ interface ProfileFormValues {
 interface MenuItemProps {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  subtitle?: string;
   onPress: () => void;
   showDivider?: boolean;
+  rightIcon?: keyof typeof Ionicons.glyphMap;
+  iconColor?: string;
 }
 
-function ProfileMenuItem({ icon, label, onPress, showDivider = true }: MenuItemProps) {
+function ProfileMenuItem({
+  icon,
+  label,
+  subtitle,
+  onPress,
+  showDivider = true,
+  rightIcon = 'chevron-forward',
+  iconColor,
+}: MenuItemProps) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label}
       onPress={onPress}
       style={({ pressed }) => [
         styles.menuRow,
-        showDivider ? { borderBottomWidth: 1, borderBottomColor: colors.border } : null,
-        { opacity: pressed ? 0.8 : 1 },
+        pressed ? { backgroundColor: colors.surfaceSelected } : null,
       ]}
     >
-      <View style={[styles.menuIconCircle, { backgroundColor: colors.infoLight }]}>
-        <Ionicons name={icon} size={20} color={colors.info} />
+      <View style={[styles.menuIconTile, { backgroundColor: colors.background }]}>
+        <Ionicons name={icon} size={20} color={iconColor ?? colors.textBrand} />
       </View>
-      <Text bold tone="brand" style={{ flex: 1 }}>
-        {label}
-      </Text>
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+      <View style={styles.menuCopy}>
+        <Text bold tone="primary">
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" tone="secondary" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Ionicons name={rightIcon} size={18} color={colors.textSecondary} />
+      {showDivider ? (
+        <View style={[styles.insetDivider, { backgroundColor: colors.border }]} />
+      ) : null}
     </Pressable>
+  );
+}
+
+function ProfileMenuGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: spacing.xs + 2 }}>
+      <Text variant="subtitle" bold tone="primary" accessibilityRole="header">
+        {title}
+      </Text>
+      <Card style={styles.menuCard}>{children}</Card>
+    </View>
   );
 }
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
-  const { colors, mode, setMode } = useTheme();
+  const { colors, scheme, mode, setMode } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const logout = useLogout();
   const [editing, setEditing] = useState(false);
+  const [langExpanded, setLangExpanded] = useState(false);
+  const [themeExpanded, setThemeExpanded] = useState(false);
   const [whatsappOpen, setWhatsappOpen] = useState(false);
 
   const selectedPatientId = usePatientContextStore((state) => state.selectedPatientId);
   const selectPatient = usePatientContextStore((state) => state.selectPatient);
   const accessible = useAccessiblePatients();
+
+  const currentLang: SupportedLanguage = isSupportedLanguage(i18n.language) ? i18n.language : 'tr';
 
   const profile = useQuery({
     queryKey: ['patient', 'me'],
@@ -123,98 +178,141 @@ export default function ProfileScreen() {
 
   const relatives = accessible.data?.relatives ?? [];
 
+  const heroGradient: readonly [string, string, string] =
+    scheme === 'dark'
+      ? ['#070E36', '#0E1C61', '#15277C']
+      : ['#00106B', '#00158A', '#0A1E6E'];
+
+  const themeLabel =
+    mode === 'light'
+      ? t('theme.light')
+      : mode === 'dark'
+        ? t('theme.dark')
+        : t('theme.system');
+
   return (
     <Screen showBrandHeader={false}>
-      <Card style={styles.heroCard}>
-        <Text variant="caption" bold tone="secondary">
-          {t('profile.sectionLabel')}
-        </Text>
+      <Text variant="headline" bold tone="brand" accessibilityRole="header">
+        {t('profile.title')}
+      </Text>
+
+      <LinearGradient
+        colors={heroGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroCard}
+      >
+        <View pointerEvents="none" style={styles.heroOrb} />
+
+        <View style={styles.heroTopRow}>
+          <Image
+            source={OPTIMED_LOGO_LIGHT}
+            resizeMode="contain"
+            accessibilityRole="image"
+            accessibilityLabel={t('common.appName')}
+            style={styles.heroLogo}
+          />
+          <View style={styles.heroStatusPill}>
+            <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+            <Text variant="caption" bold style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 14 }}>
+              {t('profile.familyActive')}
+            </Text>
+          </View>
+        </View>
 
         {profile.isLoading ? (
-          <Skeleton height={64} />
+          <Skeleton height={60} />
         ) : profile.isError && !notCreated ? (
           <ErrorState onRetry={() => void profile.refetch()} />
         ) : (
-          <View style={styles.avatarRow}>
-            <AvatarCircle name={fullName} size={68} variant="primary" />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text variant="title" bold tone="brand">
+          <View style={styles.heroIdentityRow}>
+            <AvatarCircle name={fullName} size={58} variant="soft" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="title" bold style={{ color: '#FFFFFF' }} numberOfLines={2}>
                 {fullName}
               </Text>
-              {notCreated ? (
-                <Text variant="caption" tone="secondary">
-                  {t('profile.notCompletedText')}
-                </Text>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('profile.editProfileAction')}
-                onPress={() => setEditing((prev) => !prev)}
-                style={styles.editLink}
+              <Text
+                variant="caption"
+                style={{ color: colors.textOnHeaderMuted }}
+                numberOfLines={2}
               >
-                <Ionicons name="create-outline" size={16} color={colors.info} />
-                <Text variant="caption" bold style={{ color: colors.info }}>
-                  {t('profile.editProfileAction')}
-                </Text>
-              </Pressable>
+                {notCreated ? t('profile.notCompletedText') : t('home.slogan')}
+              </Text>
             </View>
           </View>
         )}
 
-        {editing ? (
-          <View style={styles.editForm}>
-            <Controller
-              control={control}
-              name="firstName"
-              rules={{
-                validate: (v) =>
-                  upsertPatientProfileSchema.shape.firstName.safeParse(v).success ||
-                  t('appointments.firstNameRequired'),
-              }}
-              render={({ field, fieldState }) => (
-                <Input
-                  label={t('appointments.firstNameLabel')}
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="lastName"
-              rules={{
-                validate: (v) =>
-                  upsertPatientProfileSchema.shape.lastName.safeParse(v).success ||
-                  t('appointments.lastNameRequired'),
-              }}
-              render={({ field, fieldState }) => (
-                <Input
-                  label={t('appointments.lastNameLabel')}
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-            {saveMutation.isError ? (
-              <Text variant="caption" tone="error">
-                {getErrorMessage(saveMutation.error, t)}
-              </Text>
-            ) : null}
-            <Button
-              label={t('profile.saveProfileAction')}
-              onPress={() => void handleSubmit((vals) => saveMutation.mutate(vals))()}
-              loading={saveMutation.isPending}
-            />
-          </View>
-        ) : null}
-      </Card>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.editProfileAction')}
+          haptic
+          onPress={() => setEditing((prev) => !prev)}
+          style={styles.heroEditBtn}
+        >
+          <Ionicons
+            name={editing ? 'close-outline' : 'create-outline'}
+            size={16}
+            color="#FFFFFF"
+          />
+          <Text variant="caption" bold style={{ color: '#FFFFFF' }}>
+            {editing ? t('common.close') : t('profile.editProfileAction')}
+          </Text>
+        </PressableScale>
+      </LinearGradient>
+
+      {editing ? (
+        <Card>
+          <Controller
+            control={control}
+            name="firstName"
+            rules={{
+              validate: (v) =>
+                upsertPatientProfileSchema.shape.firstName.safeParse(v).success ||
+                t('appointments.firstNameRequired'),
+            }}
+            render={({ field, fieldState }) => (
+              <Input
+                label={t('appointments.firstNameLabel')}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="lastName"
+            rules={{
+              validate: (v) =>
+                upsertPatientProfileSchema.shape.lastName.safeParse(v).success ||
+                t('appointments.lastNameRequired'),
+            }}
+            render={({ field, fieldState }) => (
+              <Input
+                label={t('appointments.lastNameLabel')}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+          {saveMutation.isError ? (
+            <Text variant="caption" tone="error">
+              {getErrorMessage(saveMutation.error, t)}
+            </Text>
+          ) : null}
+          <Button
+            label={t('profile.saveProfileAction')}
+            onPress={() => void handleSubmit((vals) => saveMutation.mutate(vals))()}
+            loading={saveMutation.isPending}
+          />
+        </Card>
+      ) : null}
 
       <View style={{ gap: spacing.xs }}>
-        <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
+        <Text variant="subtitle" bold tone="primary" accessibilityRole="header">
           {t('profile.familyHeading')}
         </Text>
         <ScrollView
@@ -235,13 +333,10 @@ export default function ProfileScreen() {
                 { borderColor: selectedPatientId === null ? colors.info : 'transparent' },
               ]}
             >
-              <AvatarCircle name={fullName} size={54} variant="primary" />
+              <AvatarCircle name={fullName} size={52} variant="primary" />
             </View>
             <Text variant="caption" bold tone="brand">
               {t('profile.familySelf')}
-            </Text>
-            <Text variant="caption" tone="secondary">
-              {t('profile.familyActive')}
             </Text>
           </Pressable>
 
@@ -261,15 +356,12 @@ export default function ProfileScreen() {
                 >
                   <AvatarCircle
                     name={rel.fullName}
-                    size={54}
+                    size={52}
                     variant={active ? 'primary' : 'muted'}
                   />
                 </View>
                 <Text variant="caption" bold={active} numberOfLines={1}>
                   {rel.fullName}
-                </Text>
-                <Text variant="caption" tone="secondary">
-                  {t('profile.familyRelative')}
                 </Text>
               </Pressable>
             );
@@ -284,7 +376,7 @@ export default function ProfileScreen() {
             <View style={[styles.addRelativeCircle, { borderColor: colors.border }]}>
               <Ionicons name="add" size={22} color={colors.textSecondary} />
             </View>
-            <Text variant="caption" tone="secondary">
+            <Text variant="caption" tone="secondary" numberOfLines={2} style={styles.centeredText}>
               {t('profile.familyAdd')}
             </Text>
           </Pressable>
@@ -293,41 +385,11 @@ export default function ProfileScreen() {
 
       <OrganizationPortalBanner />
 
-      <Card style={styles.menuCard}>
+      <ProfileMenuGroup title={t('profile.groupHealth')}>
         <ProfileMenuItem
           icon="medkit-outline"
           label={t('profile.menuPrescriptions')}
           onPress={() => router.navigate('/results')}
-        />
-        <ProfileMenuItem
-          icon="card-outline"
-          label={t('profile.menuPayments')}
-          onPress={() => router.push('/payments')}
-        />
-        <ProfileMenuItem
-          icon="business-outline"
-          label={t('profile.menuOrganization')}
-          onPress={() => router.push('/organization')}
-        />
-        <ProfileMenuItem
-          icon="newspaper-outline"
-          label={t('profile.menuFeed')}
-          onPress={() => router.push('/feed')}
-        />
-        <ProfileMenuItem
-          icon="logo-whatsapp"
-          label={t('profile.menuWhatsapp')}
-          onPress={() => setWhatsappOpen(true)}
-        />
-        <ProfileMenuItem
-          icon="notifications-outline"
-          label={t('profile.menuNotifications')}
-          onPress={() => router.push('/notifications')}
-        />
-        <ProfileMenuItem
-          icon="shield-checkmark-outline"
-          label={t('profile.menuKvkk')}
-          onPress={() => router.push('/privacy')}
         />
         <ProfileMenuItem
           icon="people-outline"
@@ -338,99 +400,140 @@ export default function ProfileScreen() {
           icon="location-outline"
           label={t('profile.menuHospitals')}
           onPress={() => router.push('/hospitals')}
+        />
+        <ProfileMenuItem
+          icon="newspaper-outline"
+          label={t('profile.menuFeed')}
+          onPress={() => router.push('/feed')}
           showDivider={false}
         />
-      </Card>
+      </ProfileMenuGroup>
+
+      <ProfileMenuGroup title={t('profile.groupPayments')}>
+        <ProfileMenuItem
+          icon="card-outline"
+          label={t('profile.menuPayments')}
+          onPress={() => router.push('/payments')}
+        />
+        <ProfileMenuItem
+          icon="business-outline"
+          label={t('profile.menuOrganization')}
+          onPress={() => router.push('/organization')}
+          showDivider={false}
+        />
+      </ProfileMenuGroup>
+
+      <ProfileMenuGroup title={t('profile.groupApp')}>
+        <ProfileMenuItem
+          icon="globe-outline"
+          label={t('profile.language')}
+          subtitle={LANGUAGE_NAMES[currentLang]}
+          rightIcon={langExpanded ? 'chevron-up' : 'chevron-down'}
+          onPress={() => setLangExpanded((prev) => !prev)}
+        />
+        {langExpanded ? (
+          <View
+            style={[
+              styles.inlinePicker,
+              { borderBottomWidth: 1, borderBottomColor: colors.border },
+            ]}
+          >
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.langScrollRow}
+            >
+              {SUPPORTED_LANGUAGES.map((language) => {
+                const active = currentLang === language;
+                return (
+                  <Pressable
+                    key={language}
+                    accessibilityRole="radio"
+                    accessibilityLabel={LANGUAGE_NAMES[language]}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      void setAppLanguage(language);
+                      setLangExpanded(false);
+                    }}
+                    style={[
+                      styles.langScrollChip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.background,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      bold
+                      style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
+                    >
+                      {`${language.toUpperCase()} · ${LANGUAGE_NAMES[language]}`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <ProfileMenuItem
+          icon={scheme === 'dark' ? 'moon-outline' : 'sunny-outline'}
+          label={t('theme.heading')}
+          subtitle={themeLabel}
+          rightIcon={themeExpanded ? 'chevron-up' : 'chevron-down'}
+          onPress={() => setThemeExpanded((prev) => !prev)}
+        />
+        {themeExpanded ? (
+          <View
+            style={[
+              styles.inlinePicker,
+              { borderBottomWidth: 1, borderBottomColor: colors.border },
+            ]}
+          >
+            <SegmentedControl<ThemeMode>
+              value={mode}
+              onChange={(next) => void setMode(next)}
+              compact
+              options={[
+                { key: 'light', label: t('theme.light') },
+                { key: 'dark', label: t('theme.dark') },
+                { key: 'system', label: t('theme.system') },
+              ]}
+            />
+          </View>
+        ) : null}
+
+        <ProfileMenuItem
+          icon="notifications-outline"
+          label={t('profile.menuNotifications')}
+          onPress={() => router.push('/notifications')}
+        />
+        <ProfileMenuItem
+          icon="logo-whatsapp"
+          label={t('profile.menuWhatsapp')}
+          iconColor={colors.success}
+          onPress={() => setWhatsappOpen(true)}
+        />
+        <ProfileMenuItem
+          icon="information-circle-outline"
+          label={t('profile.menuAbout')}
+          onPress={() => router.push('/about')}
+          showDivider={false}
+        />
+      </ProfileMenuGroup>
+
+      <ProfileMenuGroup title={t('profile.groupLegal')}>
+        <ProfileMenuItem
+          icon="shield-checkmark-outline"
+          label={t('profile.menuKvkk')}
+          rightIcon="open-outline"
+          onPress={() => router.push('/privacy')}
+          showDivider={false}
+        />
+      </ProfileMenuGroup>
 
       <WhatsappContactModal visible={whatsappOpen} onClose={() => setWhatsappOpen(false)} />
-
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="caption" bold tone="secondary">
-          {t('theme.heading')}
-        </Text>
-        <View style={styles.langRow}>
-          {(
-            [
-              { key: 'light', icon: 'sunny-outline', label: t('theme.light') },
-              { key: 'dark', icon: 'moon-outline', label: t('theme.dark') },
-              { key: 'system', icon: 'phone-portrait-outline', label: t('theme.system') },
-            ] as const
-          ).map((opt: { key: ThemeMode; icon: keyof typeof Ionicons.glyphMap; label: string }) => {
-            const active = mode === opt.key;
-            return (
-              <Pressable
-                key={opt.key}
-                accessibilityRole="radio"
-                accessibilityLabel={opt.label}
-                accessibilityState={{ selected: active }}
-                onPress={() => void setMode(opt.key)}
-                style={[
-                  styles.langChip,
-                  {
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <View style={styles.themeChipContent}>
-                  <Ionicons
-                    name={opt.icon}
-                    size={15}
-                    color={active ? colors.textOnPrimary : colors.textBrand}
-                  />
-                  <Text
-                    variant="caption"
-                    bold
-                    numberOfLines={1}
-                    style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
-                  >
-                    {opt.label}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="caption" bold tone="secondary">
-          {t('profile.language')}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.langScrollRow}
-        >
-          {SUPPORTED_LANGUAGES.map((language) => {
-            const active = i18n.language === language;
-            return (
-              <Pressable
-                key={language}
-                accessibilityRole="radio"
-                accessibilityLabel={LANGUAGE_NAMES[language]}
-                accessibilityState={{ selected: active }}
-                onPress={() => void setAppLanguage(language)}
-                style={[
-                  styles.langScrollChip,
-                  {
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  variant="caption"
-                  bold
-                  style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
-                >
-                  {`${language.toUpperCase()} · ${LANGUAGE_NAMES[language]}`}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
 
       <Button
         label={t('profile.logout')}
@@ -441,7 +544,7 @@ export default function ProfileScreen() {
       />
 
       <View style={styles.socialSection}>
-        <Text variant="caption" bold tone="secondary" style={{ textAlign: 'center' }}>
+        <Text variant="caption" bold tone="secondary" style={styles.centeredText}>
           {t('profile.socialHeading')}
         </Text>
         <View style={styles.socialRow}>
@@ -466,41 +569,82 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
-        {t('profile.version', { version: APP_VERSION })}
-      </Text>
-
-      {__DEV__ ? (
-        <Link href="/dev/styleguide" accessibilityRole="link" style={{ alignSelf: 'center' }}>
-          <Text variant="caption" tone="secondary">
-            Stil rehberi (geliştirme)
-          </Text>
-        </Link>
-      ) : null}
+      <View style={styles.footerBrand}>
+        <OptimedWordmark size="sm" />
+        <Text variant="caption" tone="secondary">
+          {t('profile.version', { version: APP_VERSION })}
+        </Text>
+        {__DEV__ ? (
+          <Link href="/dev/styleguide" accessibilityRole="link">
+            <Text variant="caption" tone="secondary">
+              Stil rehberi (geliştirme)
+            </Text>
+          </Link>
+        ) : null}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   heroCard: {
+    borderRadius: 24,
     padding: spacing.lg,
     gap: spacing.md,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  avatarRow: {
+  heroOrb: {
+    position: 'absolute',
+    top: -60,
+    right: -50,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  heroLogo: {
+    width: 112,
+    height: 21,
+  },
+  heroStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  heroIdentityRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  editLink: {
-    minHeight: 32,
+  heroEditBtn: {
+    alignSelf: 'flex-start',
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
-  },
-  editForm: {
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.24)',
   },
   familyRow: {
     gap: spacing.md,
@@ -508,8 +652,8 @@ const styles = StyleSheet.create({
   },
   familyItem: {
     alignItems: 'center',
-    width: 72,
-    gap: 2,
+    width: 74,
+    gap: 4,
   },
   familyRing: {
     padding: 3,
@@ -517,58 +661,57 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   addRelativeCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.pill,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
   menuCard: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    padding: 0,
     gap: 0,
+    overflow: 'hidden',
   },
   menuRow: {
-    minHeight: MIN_TOUCH_TARGET + 12,
+    position: 'relative',
+    minHeight: MIN_TOUCH_TARGET + 18,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm + 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
-  menuIconCircle: {
+  menuIconTile: {
     width: 40,
     height: 40,
-    borderRadius: radius.pill,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  langRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  langChip: {
+  menuCopy: {
     flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 1,
   },
-  themeChipContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  insetDivider: {
+    position: 'absolute',
+    left: 68,
+    right: 0,
+    bottom: 0,
+    height: 1,
+  },
+  inlinePicker: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   langScrollRow: {
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   langScrollChip: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: 38,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -590,5 +733,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  footerBrand: {
+    alignItems: 'center',
+    gap: 4,
+    paddingTop: spacing.xs,
+  },
+  centeredText: {
+    textAlign: 'center',
   },
 });

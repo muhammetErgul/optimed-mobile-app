@@ -1,4 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
+import {
+  Poppins_400Regular,
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+  useFonts,
+} from '@expo-google-fonts/poppins';
 import { ActivityIndicator, Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -47,6 +54,12 @@ function AppGate() {
   const consent = useConsentGate(isSignedIn);
   const logout = useLogout();
   const consentsOk = consent.status === 'complete';
+  const [fontsLoaded, fontError] = useFonts({
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+  });
 
   usePushTokenRegistration(isSignedIn && consentsOk);
 
@@ -66,7 +79,7 @@ function AppGate() {
     ]);
   }, []);
 
-  if (!bootstrapped || !themeHydrated) return <Splash />;
+  if (!bootstrapped || !themeHydrated || (!fontsLoaded && !fontError)) return <Splash />;
   if (isSignedIn && consent.status === 'loading') return <Splash />;
   if (isSignedIn && consent.status === 'error') {
     return (
@@ -113,6 +126,7 @@ function AppGate() {
           <Stack.Screen name="payments/result" />
           <Stack.Screen name="payments/receipt/[id]" />
           <Stack.Screen name="relatives/index" />
+          <Stack.Screen name="about/index" />
         </Stack.Protected>
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="dev/styleguide" />

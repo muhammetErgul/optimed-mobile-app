@@ -12,10 +12,11 @@ import {
   useTelehealthSession,
 } from '@/features/telehealth/useTelehealth';
 import { getErrorMessage } from '@/lib/errorMessages';
-import { spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function TelehealthScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ appointmentId?: string; departmentName?: string }>();
   const appointmentId = typeof params.appointmentId === 'string' ? params.appointmentId : '';
@@ -82,15 +83,37 @@ export default function TelehealthScreen() {
         <Text variant="subtitle" bold tone="brand">
           {t('telehealth.chatHeading')}
         </Text>
-        {(messagesQuery.data?.items ?? []).map((item) => (
-          <View key={item.id} style={styles.messageItem}>
-            <Badge
-              label={t(`telehealth.sender_${item.senderRole}`)}
-              tone={item.emergencyFlag ? 'error' : item.senderRole === 'system' ? 'warning' : 'info'}
-            />
-            <Text tone={item.emergencyFlag ? 'error' : 'primary'}>{item.message}</Text>
-          </View>
-        ))}
+        {(messagesQuery.data?.items ?? []).map((item) => {
+          const isPatient = item.senderRole === 'patient';
+          const bubbleStyle = item.emergencyFlag
+            ? { backgroundColor: colors.errorLight, borderColor: colors.error }
+            : isPatient
+              ? { backgroundColor: colors.surfaceSelected, borderColor: colors.primary }
+              : { backgroundColor: colors.background, borderColor: colors.border };
+
+          return (
+            <View
+              key={item.id}
+              style={[
+                styles.messageItem,
+                bubbleStyle,
+                isPatient ? styles.messagePatient : styles.messageOther,
+              ]}
+            >
+              <Badge
+                label={t(`telehealth.sender_${item.senderRole}`)}
+                tone={
+                  item.emergencyFlag
+                    ? 'error'
+                    : item.senderRole === 'system'
+                      ? 'warning'
+                      : 'info'
+                }
+              />
+              <Text tone={item.emergencyFlag ? 'error' : 'primary'}>{item.message}</Text>
+            </View>
+          );
+        })}
 
         <Input
           label={t('telehealth.messageLabel')}
@@ -117,5 +140,17 @@ export default function TelehealthScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  messageItem: { gap: 4, paddingVertical: spacing.xs },
+  messageItem: {
+    gap: 6,
+    padding: spacing.sm + 4,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    maxWidth: '90%',
+  },
+  messagePatient: {
+    alignSelf: 'flex-end',
+  },
+  messageOther: {
+    alignSelf: 'flex-start',
+  },
 });

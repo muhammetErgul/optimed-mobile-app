@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +8,7 @@ import {
   type RecommendationFocusArea,
 } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
-import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
+import { Badge, Button, Card, Input, PressableScale, Screen, Text } from '@/components/ui';
 import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
 import { useAiLocale, useRecommendations } from '@/features/ai/useAiModules';
 import { formatTry } from '@/features/campaigns/useCampaigns';
@@ -64,7 +64,7 @@ export default function RecommendationsScreen() {
             {RECOMMENDATION_FOCUS_AREAS.map((area) => {
               const selected = focusArea === area;
               return (
-                <Pressable
+                <PressableScale
                   key={area}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -84,7 +84,7 @@ export default function RecommendationsScreen() {
                   >
                     {t(`ai.focus_${area}`)}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -116,12 +116,12 @@ export default function RecommendationsScreen() {
 
       {mutation.data ? (
         <>
-          <Card>
+          <Card variant="featured">
             <Text>{mutation.data.summary}</Text>
           </Card>
 
           {mutation.data.items.map((item, index) => (
-            <Card key={`${item.category}-${index}`}>
+            <Card key={`${item.category}-${index}`} variant="interactive">
               <Badge label={t(`ai.recCategory_${item.category}`)} tone="info" />
               <Text bold tone="brand">
                 {item.title}
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   serviceMeta: {

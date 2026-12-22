@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui';
+import { PressableScale, Text } from '@/components/ui';
 import {
   useMyNotifications,
   useUnreadNotificationCount,
@@ -50,8 +51,23 @@ export function HomeHeroHeader() {
     ? t('home.greetingNamed', { name: firstName })
     : t('home.greetingGuest');
 
+  const gradientColors: readonly [string, string, string] =
+    scheme === 'dark'
+      ? ['#070E36', '#0A1652', '#132470']
+      : ['#00106B', '#00158A', '#0D26A8'];
+
   return (
-    <View style={[styles.hero, { backgroundColor: colors.headerBackground }]}>
+    <LinearGradient
+      colors={gradientColors}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.hero}
+    >
+      <View pointerEvents="none" style={styles.decorLayer}>
+        <View style={[styles.decorCircleLarge, { backgroundColor: colors.headerDecor }]} />
+        <View style={[styles.decorCircleSmall, { backgroundColor: colors.headerDecor }]} />
+      </View>
+
       <SafeAreaView edges={['top']}>
         <View style={styles.inner}>
           <View style={styles.topRow}>
@@ -116,7 +132,7 @@ export function HomeHeroHeader() {
           </View>
 
           <View style={styles.greetingBlock}>
-            <Text variant="caption" bold style={{ color: colors.primaryLight }}>
+            <Text variant="caption" bold style={{ color: colors.textOnHeaderMuted }}>
               {`${t('home.welcomeSmall')} · ${t('home.slogan')}`}
             </Text>
             <Text variant="title" bold style={{ color: colors.textOnPrimary }}>
@@ -124,79 +140,21 @@ export function HomeHeroHeader() {
             </Text>
           </View>
 
-          <Pressable
+          {/* Opens the doctor directory, which provides name/branch search. */}
+          <PressableScale
             accessibilityRole="search"
             accessibilityLabel={t('home.searchPlaceholder')}
-            onPress={() => router.push('/appointments/new')}
-            style={({ pressed }) => [
-              styles.searchPill,
-              {
-                backgroundColor: colors.surface,
-                opacity: pressed ? 0.92 : 1,
-              },
-            ]}
+            onPress={() => router.push('/doctors')}
+            style={[styles.searchPill, { backgroundColor: colors.surface }]}
           >
             <Ionicons name="search" size={20} color={colors.textSecondary} />
             <Text tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
               {t('home.searchPlaceholder')}
             </Text>
-          </Pressable>
-
-          <View style={[styles.quickDock, { backgroundColor: colors.surface }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('home.quickAppointment')}
-              onPress={() => router.push('/appointments/new')}
-              style={({ pressed }) => [styles.dockHalf, { opacity: pressed ? 0.8 : 1 }]}
-            >
-              <View style={[styles.dockIcon, { backgroundColor: colors.accentLight }]}>
-                <Ionicons name="calendar" size={18} color={colors.accent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  variant="caption"
-                  bold
-                  numberOfLines={1}
-                  style={{ color: colors.accent, fontSize: 12, lineHeight: 15 }}
-                >
-                  {t('home.quickAppointment')}
-                </Text>
-                <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 10 }}>
-                  {t('home.quickAppointmentSub')}
-                </Text>
-              </View>
-            </Pressable>
-
-            <View style={[styles.dockDivider, { backgroundColor: colors.border }]} />
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('home.quickResults')}
-              onPress={() => router.navigate('/results')}
-              style={({ pressed }) => [styles.dockHalf, { opacity: pressed ? 0.8 : 1 }]}
-            >
-              <View style={[styles.dockIcon, { backgroundColor: colors.primaryLight }]}>
-                <Ionicons name="flask-outline" size={18} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  variant="caption"
-                  bold
-                  numberOfLines={1}
-                  tone="brand"
-                  style={{ fontSize: 12, lineHeight: 15 }}
-                >
-                  {t('home.quickResults')}
-                </Text>
-                <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 10 }}>
-                  {t('home.quickResultsSub')}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
+          </PressableScale>
         </View>
       </SafeAreaView>
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -205,6 +163,32 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.xl + 6,
     borderBottomRightRadius: radius.xl + 6,
     paddingBottom: spacing.lg,
+    overflow: 'hidden',
+  },
+  decorLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  decorCircleLarge: {
+    position: 'absolute',
+    top: -70,
+    right: -60,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    opacity: 0.55,
+  },
+  decorCircleSmall: {
+    position: 'absolute',
+    bottom: -40,
+    left: -30,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    opacity: 0.45,
   },
   inner: {
     paddingHorizontal: spacing.md,
@@ -260,31 +244,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  quickDock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.xs,
-  },
-  dockHalf: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.xs + 2,
-  },
-  dockIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dockDivider: {
-    width: 1,
-    height: 32,
   },
 });

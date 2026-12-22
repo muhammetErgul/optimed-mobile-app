@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { DoctorItem } from '@optimed/shared';
-import { Text } from '@/components/ui';
+import { HorizontalCarousel } from '@/components/HorizontalCarousel';
+import { SmartImage } from '@/components/SmartImage';
+import { PressableScale, Text } from '@/components/ui';
 import { formatDoctorDisplayName } from '@/features/appointments/dateSlots';
 import { useAllDoctors, useDepartments } from '@/features/appointments/useAppointments';
 import { useHospitalStore } from '@/store/hospitalStore';
@@ -22,29 +24,28 @@ function PreviewDoctorTile({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
   const display = formatDoctorDisplayName(doctor.title, doctor.fullName);
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={display}
+      accessibilityLabel={`${display}${departmentName ? `, ${departmentName}` : ''}`}
       onPress={onPress}
-      style={({ pressed }) => [
+      containerStyle={styles.cardContainer}
+      style={[
         styles.card,
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          opacity: pressed ? 0.88 : 1,
         },
       ]}
     >
       <View style={[styles.photoWrap, { backgroundColor: colors.background }]}>
-        {doctor.photoUrl && !failed ? (
-          <Image
+        {doctor.photoUrl ? (
+          <SmartImage
             source={{ uri: doctor.photoUrl }}
             resizeMode="contain"
-            onError={() => setFailed(true)}
+            fallbackIcon="person"
             style={styles.photo}
           />
         ) : (
@@ -66,7 +67,7 @@ function PreviewDoctorTile({
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -107,11 +108,7 @@ export function DoctorsPreviewStrip() {
         </Pressable>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
+      <HorizontalCarousel snapInterval={CARD_WIDTH + spacing.sm}>
         {items.map((doc) => (
           <PreviewDoctorTile
             key={doc.id}
@@ -129,7 +126,7 @@ export function DoctorsPreviewStrip() {
             }
           />
         ))}
-      </ScrollView>
+      </HorizontalCarousel>
     </View>
   );
 }
@@ -145,15 +142,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
-  row: {
-    gap: spacing.sm,
-  },
   card: {
-    width: CARD_WIDTH,
+    width: '100%',
     borderRadius: radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
   },
+  cardContainer: { width: CARD_WIDTH },
   photoWrap: {
     height: 140,
     width: '100%',

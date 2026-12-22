@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { ContentPostItem } from '@optimed/shared';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AvatarCircle } from '@/components/AvatarCircle';
-import { Badge, Card, Text } from '@/components/ui';
+import { SmartImage } from '@/components/SmartImage';
+import { Badge, Card, PressableScale, Text } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import { CONTENT_CATEGORY_VISUALS } from './contentMeta';
@@ -50,12 +51,11 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
       </View>
 
       {post.imageUrl ? (
-        <Image
+        <SmartImage
           source={{ uri: post.imageUrl }}
-          resizeMode="cover"
-          accessibilityRole="image"
           accessibilityLabel={post.title}
-          style={[styles.mediaFrame, { backgroundColor: colors.skeleton }]}
+          fallbackIcon={visual.icon}
+          style={styles.mediaFrame}
         />
       ) : (
         <View style={[styles.coverArt, { backgroundColor: coverPalette.bg }]}>
@@ -74,7 +74,7 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
       )}
 
       <View style={[styles.actionBar, { borderBottomColor: colors.border }]}>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={
             post.likedByMe
@@ -83,34 +83,40 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
           }
           accessibilityState={{ selected: post.likedByMe }}
           onPress={() => onToggleLike(post)}
-          style={({ pressed }) => [styles.actionHit, { opacity: pressed ? 0.75 : 1 }]}
+          style={[
+            styles.actionHit,
+            post.likedByMe ? { backgroundColor: colors.errorLight } : null,
+          ]}
         >
           <Ionicons
             name={post.likedByMe ? 'heart' : 'heart-outline'}
-            size={23}
+            size={21}
             color={post.likedByMe ? colors.error : colors.textPrimary}
           />
           <Text variant="caption" bold>
             {t('feed.likesCount', { count: post.likesCount })}
           </Text>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={post.bookmarkedByMe ? t('feed.unsaveAction') : t('feed.saveAction')}
           accessibilityState={{ selected: post.bookmarkedByMe }}
           onPress={() => onToggleBookmark(post)}
-          style={({ pressed }) => [styles.actionHit, { opacity: pressed ? 0.75 : 1 }]}
+          style={[
+            styles.actionHit,
+            post.bookmarkedByMe ? { backgroundColor: colors.accentLight } : null,
+          ]}
         >
           <Ionicons
             name={post.bookmarkedByMe ? 'bookmark' : 'bookmark-outline'}
-            size={22}
+            size={20}
             color={post.bookmarkedByMe ? colors.accent : colors.textPrimary}
           />
           <Text variant="caption" bold tone={post.bookmarkedByMe ? 'brand' : 'secondary'}>
             {post.bookmarkedByMe ? t('feed.savedLabel') : t('feed.saveLabel')}
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       <View style={styles.contentBody}>
@@ -179,14 +185,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderBottomWidth: 1,
   },
   actionHit: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
   },
   contentBody: {
     padding: spacing.md,

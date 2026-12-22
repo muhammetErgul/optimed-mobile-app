@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Button, Card, Screen, Text } from '@/components/ui';
+import { Card, Screen, Text } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
 import { MedicationReminderRow } from '@/features/results/MedicationReminderRow';
 import { usePrescriptionDetail } from '@/features/results/useClinicalData';
@@ -17,11 +18,8 @@ export default function PrescriptionDetailScreen() {
   const detail = detailQuery.data;
 
   return (
-    <Screen>
-      <Button label={t('common.back')} variant="outline" onPress={() => router.back()} />
-      <Text variant="title" bold accessibilityRole="header">
-        {t('results.prescriptionDetailTitle')}
-      </Text>
+    <Screen showBrandHeader={false}>
+      <PageTopBar title={t('results.prescriptionDetailTitle')} onBack={() => router.back()} />
 
       <QueryState
         isLoading={detailQuery.isLoading}
@@ -33,7 +31,7 @@ export default function PrescriptionDetailScreen() {
       >
         {detail ? (
           <>
-            <Card>
+            <Card variant="featured">
               {detail.departmentName ? (
                 <Text variant="subtitle" bold tone="brand">
                   {detail.departmentName}

@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui';
+import { PressableScale, Text } from '@/components/ui';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
-const ICON_SIZE = 19;
-const BADGE_SIZE = 38;
+const ICON_SIZE = 17;
+const BADGE_SIZE = 34;
 
 interface QuickTileProps {
   title: string;
@@ -20,18 +20,18 @@ interface QuickTileProps {
 function QuickTile({ title, icon, iconBg, iconColor, hint, onPress }: QuickTileProps) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={hint}
       onPress={onPress}
-      style={({ pressed }) => [
+      containerStyle={styles.tileContainer}
+      style={[
         styles.tile,
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
           shadowColor: colors.primaryDark,
-          opacity: pressed ? 0.88 : 1,
         },
       ]}
     >
@@ -42,12 +42,14 @@ function QuickTile({ title, icon, iconBg, iconColor, hint, onPress }: QuickTileP
         variant="caption"
         bold
         tone="brand"
-        style={{ flex: 1, fontSize: 13, lineHeight: 17 }}
+        adjustsFontSizeToFit
+        minimumFontScale={0.82}
+        style={{ flex: 1, fontSize: 12.5, lineHeight: 16, letterSpacing: -0.2 }}
         numberOfLines={2}
       >
         {title}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -123,13 +125,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  tileContainer: {
+    flex: 1,
+  },
   tile: {
     flex: 1,
     minHeight: Math.max(70, MIN_TOUCH_TARGET),
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm + 4,
+    gap: spacing.xs + 3,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm + 4,
     borderRadius: radius.xl,
     borderWidth: 1,

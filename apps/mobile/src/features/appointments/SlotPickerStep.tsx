@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { AppointmentSlot, DepartmentItem, DoctorItem, HospitalItem } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Button, Card, Text } from '@/components/ui';
+import { Badge, Button, Card, PressableScale, Text } from '@/components/ui';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import {
   formatAppointmentDateTimeTr,
@@ -50,7 +50,12 @@ export function SlotPickerStep({
     <View style={{ gap: spacing.md }}>
       <Card>
         <View style={styles.docHeader}>
-          <AvatarCircle name={doctorDisplay} size={58} variant="primary" />
+          <AvatarCircle
+            name={doctorDisplay}
+            photoUrl={doctor.photoUrl}
+            size={58}
+            variant="primary"
+          />
           <View style={{ flex: 1, gap: 4 }}>
             <View style={styles.docNameRow}>
               <Text variant="subtitle" bold tone="brand" style={{ flexShrink: 1 }}>
@@ -92,7 +97,7 @@ export function SlotPickerStep({
         {days.map((day) => {
           const selected = day.isoDate === selectedDate;
           return (
-            <Pressable
+            <PressableScale
               key={day.isoDate}
               accessibilityRole="radio"
               accessibilityLabel={day.label}
@@ -109,7 +114,10 @@ export function SlotPickerStep({
               <Text
                 variant="caption"
                 bold
-                style={{ color: selected ? colors.primaryLight : colors.textSecondary }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                style={{ color: selected ? colors.textOnHeaderMuted : colors.textSecondary }}
               >
                 {day.weekdayUpper}
               </Text>
@@ -120,7 +128,7 @@ export function SlotPickerStep({
               >
                 {String(day.dayNumber)}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </ScrollView>
@@ -158,14 +166,15 @@ export function SlotPickerStep({
             const label = formatSlotTimeTr(slot.startsAt);
             const isSelected = selectedSlot?.startsAt === slot.startsAt;
             return (
-              <Pressable
+              <PressableScale
                 key={slot.startsAt}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 accessibilityState={{ disabled: !slot.available, selected: isSelected }}
                 disabled={!slot.available}
                 onPress={() => onSelectSlot(slot)}
-                style={({ pressed }) => [
+                containerStyle={styles.slotContainer}
+                style={[
                   styles.slotButton,
                   {
                     backgroundColor: !slot.available
@@ -178,12 +187,14 @@ export function SlotPickerStep({
                       : isSelected
                         ? colors.info
                         : colors.border,
-                    opacity: !slot.available ? 0.55 : pressed ? 0.85 : 1,
                   },
                 ]}
               >
                 <Text
                   bold={slot.available}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   style={{
                     color: !slot.available
                       ? colors.textSecondary
@@ -194,7 +205,7 @@ export function SlotPickerStep({
                 >
                   {label}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -272,10 +283,14 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  slotButton: {
+  slotContainer: {
     width: '23%',
     minWidth: 74,
+  },
+  slotButton: {
+    width: '100%',
     minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 4,
     borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',

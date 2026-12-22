@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 import { useTranslation } from 'react-i18next';
 import { otpRequestSchema } from '@optimed/shared';
 import { OptimedWordmark } from '@/components/OptimedWordmark';
-import { Button, Input, Text } from '@/components/ui';
+import { Button, Input, SegmentedControl, Text } from '@/components/ui';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { useSessionStore } from '@/store/sessionStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
@@ -135,41 +135,17 @@ export function LoginSheetModal({ visible, onClose }: Props) {
               <Text variant="caption" bold tone="secondary">
                 {t('auth.loginMethodLabel')}
               </Text>
-              <View
-                accessibilityRole="tablist"
-                style={[styles.segmentTrack, { backgroundColor: colors.background }]}
-              >
-                {methods.map((item) => {
-                  const active = method === item.key;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      accessibilityRole="tab"
-                      accessibilityLabel={item.label}
-                      accessibilityState={{ selected: active }}
-                      onPress={() => {
-                        setMethod(item.key);
-                        setIdError(null);
-                      }}
-                      style={[
-                        styles.segmentPill,
-                        active ? { backgroundColor: colors.textPrimary } : null,
-                      ]}
-                    >
-                      {active ? (
-                        <Ionicons name="checkmark" size={14} color={colors.surface} />
-                      ) : null}
-                      <Text
-                        variant="caption"
-                        bold
-                        style={{ color: active ? colors.surface : colors.textPrimary }}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <SegmentedControl
+                value={method}
+                onChange={(next) => {
+                  setMethod(next);
+                  setIdError(null);
+                }}
+                options={methods}
+                darkPill
+                showCheckmark
+                compact
+              />
             </View>
 
             {method === 'tc' ? (

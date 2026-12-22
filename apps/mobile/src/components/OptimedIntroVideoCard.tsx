@@ -14,6 +14,7 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(false);
 
   const openYoutube = (): void => {
     void Linking.openURL(OPTIMED_INTRO_VIDEO.watchUrl);
@@ -22,7 +23,7 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
   return (
     <Card style={styles.card}>
       <View style={[styles.mediaWrap, { backgroundColor: colors.headerBackground }]}>
-        {Platform.OS === 'web' ? (
+        {Platform.OS === 'web' && playing ? (
           createElement('iframe', {
             key: muted ? 'muted' : 'unmuted',
             src: buildIntroVideoEmbedUrl(muted),
@@ -32,6 +33,9 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
             allowFullScreen: true,
             referrerPolicy: 'strict-origin-when-cross-origin',
             style: {
+              position: 'absolute',
+              top: 0,
+              left: 0,
               width: '100%',
               height: '100%',
               border: 0,
@@ -41,8 +45,10 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('home.introVideoWatchYoutube')}
-            onPress={openYoutube}
+            accessibilityLabel={
+              Platform.OS === 'web' ? t('appointments.playVideo') : t('home.introVideoWatchYoutube')
+            }
+            onPress={Platform.OS === 'web' ? () => setPlaying(true) : openYoutube}
             style={styles.nativePreview}
           >
             <Image
@@ -50,7 +56,7 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
               resizeMode="cover"
               accessibilityRole="image"
               accessibilityLabel={t('home.introVideoTitle')}
-              style={StyleSheet.absoluteFill}
+              style={styles.nativeThumbnail}
             />
             <View style={styles.nativeScrim}>
               <View style={[styles.playButton, { backgroundColor: colors.accent }]}>
@@ -74,7 +80,7 @@ export function OptimedIntroVideoCard({ compact = false }: Props) {
         </Text>
 
         <View style={styles.actionsRow}>
-          {Platform.OS === 'web' ? (
+          {Platform.OS === 'web' && playing ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={muted ? t('home.introVideoUnmute') : t('home.introVideoMute')}
@@ -134,12 +140,22 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   mediaWrap: {
+    position: 'relative',
     width: '100%',
     aspectRatio: 16 / 9,
     overflow: 'hidden',
   },
   nativePreview: {
     flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  nativeThumbnail: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
   },
   nativeScrim: {
     position: 'absolute',

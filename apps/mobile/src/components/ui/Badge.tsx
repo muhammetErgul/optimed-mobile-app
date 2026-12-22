@@ -36,7 +36,14 @@ export function Badge({ label, tone = 'neutral', icon }: Props) {
   return (
     <View accessible accessibilityLabel={label} style={[styles.badge, { backgroundColor: bg }]}>
       {icon ? <Ionicons name={icon} size={13} color={fg} /> : null}
-      <Text variant="caption" bold style={{ color: fg }}>
+      <Text
+        variant="caption"
+        bold
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        style={{ color: fg, flexShrink: 1 }}
+      >
         {label}
       </Text>
     </View>
@@ -46,6 +53,7 @@ export function Badge({ label, tone = 'neutral', icon }: Props) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

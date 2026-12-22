@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +8,7 @@ import {
   type TriageSeverity,
 } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
-import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
+import { Badge, Button, Card, Input, PressableScale, Screen, Text } from '@/components/ui';
 import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
 import { useAiLocale, useDigitalTriage } from '@/features/ai/useAiModules';
 import { getErrorMessage } from '@/lib/errorMessages';
@@ -96,7 +96,7 @@ export default function DigitalTriageScreen() {
             {TRIAGE_SEVERITIES.map((option) => {
               const selected = severity === option;
               return (
-                <Pressable
+                <PressableScale
                   key={option}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -116,7 +116,7 @@ export default function DigitalTriageScreen() {
                   >
                     {t(`ai.severity_${option}`)}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -154,7 +154,7 @@ export default function DigitalTriageScreen() {
       </Card>
 
       {mutation.data ? (
-        <Card>
+        <Card variant="featured">
           <Badge
             label={
               mutation.data.sentToHbys ? t('ai.triageSentBadge') : t('ai.triageSavedBadge')
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
 });

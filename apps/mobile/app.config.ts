@@ -88,7 +88,7 @@ export function buildExpoConfig(env: Record<string, string | undefined>): ExpoCo
     scheme: meta.scheme,
     userInterfaceStyle: 'automatic',
     icon: './assets/images/icon.png',
-    plugins: ['expo-router', 'expo-secure-store', 'expo-sharing'],
+    plugins: ['expo-router', 'expo-secure-store', 'expo-sharing', 'expo-font'],
     experiments: {
       typedRoutes: true,
     },

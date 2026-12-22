@@ -10,14 +10,15 @@ import {
   type DoctorItem,
   type HospitalItem,
 } from '@optimed/shared';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Button, Screen, Text } from '@/components/ui';
+import { Button, Card, Input, PressableScale, Screen, Text } from '@/components/ui';
+import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { useAppointmentAssistant } from './useAppointmentAssistant';
 import { useDepartments, useDoctors, useHospitals } from './useAppointments';
-import { fontSizes, MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 const DATE_OFFSET_DAYS = 1;
 
@@ -43,7 +44,7 @@ function OptionButton({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected }}
@@ -51,7 +52,7 @@ function OptionButton({
       style={[
         styles.option,
         {
-          backgroundColor: selected ? colors.primaryLight : colors.surface,
+          backgroundColor: selected ? colors.surfaceSelected : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
         },
       ]}
@@ -67,13 +68,12 @@ function OptionButton({
         ) : null}
       </View>
       {selected ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 
 export function AppointmentAssistant() {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const mutation = useAppointmentAssistant();
   const hospitalsQuery = useHospitals();
@@ -144,34 +144,34 @@ export function AppointmentAssistant() {
   return (
     <Screen showBrandHeader={false}>
       <PageTopBar title={t('appointments.assistantTitle')} onBack={() => router.back()} />
-      <View style={[styles.disclaimer, { backgroundColor: colors.infoLight }]}>
-        <Text tone="secondary">{t('appointments.assistantDisclaimer')}</Text>
-      </View>
+      <AiSafetyBanner disclaimer={t('appointments.assistantDisclaimer')} />
 
-      <Text variant="subtitle" bold tone="brand">
-        {t('appointments.assistantBranchLabel')}
-      </Text>
-      <QueryState
-        isLoading={hospitalsQuery.isLoading}
-        isError={hospitalsQuery.isError}
-        error={hospitalsQuery.error}
-        isEmpty={(hospitalsQuery.data?.items.length ?? 0) === 0}
-        onRetry={() => void hospitalsQuery.refetch()}
-        emptyTitle={t('hospitals.branchNotFound')}
-      >
-        {hospitalsQuery.data?.items.map((item) => (
-          <OptionButton
-            key={item.id}
-            title={item.name}
-            subtitle={item.district ?? item.city ?? undefined}
-            selected={hospital?.id === item.id}
-            onPress={() => chooseHospital(item)}
-          />
-        ))}
-      </QueryState>
+      <Card>
+        <Text variant="subtitle" bold tone="brand">
+          {t('appointments.assistantBranchLabel')}
+        </Text>
+        <QueryState
+          isLoading={hospitalsQuery.isLoading}
+          isError={hospitalsQuery.isError}
+          error={hospitalsQuery.error}
+          isEmpty={(hospitalsQuery.data?.items.length ?? 0) === 0}
+          onRetry={() => void hospitalsQuery.refetch()}
+          emptyTitle={t('hospitals.branchNotFound')}
+        >
+          {hospitalsQuery.data?.items.map((item) => (
+            <OptionButton
+              key={item.id}
+              title={item.name}
+              subtitle={item.district ?? item.city ?? undefined}
+              selected={hospital?.id === item.id}
+              onPress={() => chooseHospital(item)}
+            />
+          ))}
+        </QueryState>
+      </Card>
 
       {hospital ? (
-        <>
+        <Card>
           <Text variant="subtitle" bold tone="brand">
             {t('appointments.assistantDepartmentLabel')}
           </Text>
@@ -192,11 +192,11 @@ export function AppointmentAssistant() {
               />
             ))}
           </QueryState>
-        </>
+        </Card>
       ) : null}
 
       {department ? (
-        <>
+        <Card>
           <Text variant="subtitle" bold tone="brand">
             {t('appointments.assistantDoctorLabel')}
           </Text>
@@ -220,71 +220,51 @@ export function AppointmentAssistant() {
               />
             ))}
           </QueryState>
-        </>
+        </Card>
       ) : null}
 
-      <Text variant="subtitle" bold tone="brand">
-        {t('appointments.assistantDateLabel')}
-      </Text>
-      <TextInput
-        accessibilityLabel={t('appointments.assistantDateLabel')}
-        value={date}
-        onChangeText={(value) => {
-          setDate(value);
-          resetResult();
-        }}
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
-        placeholder={t('appointments.assistantDateLabel')}
-        placeholderTextColor={colors.textSecondary}
-        style={[
-          styles.input,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            color: colors.textPrimary,
-          },
-        ]}
-      />
+      <Card>
+        <Input
+          label={t('appointments.assistantDateLabel')}
+          leadingIcon="calendar-outline"
+          value={date}
+          onChangeText={(value) => {
+            setDate(value);
+            resetResult();
+          }}
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+          placeholder={t('appointments.assistantDateLabel')}
+        />
 
-      <Text variant="subtitle" bold tone="brand">
-        {t('appointments.assistantMessageLabel')}
-      </Text>
-      <TextInput
-        accessibilityLabel={t('appointments.assistantMessageLabel')}
-        value={message}
-        onChangeText={(value) => {
-          setMessage(value);
-          resetResult();
-        }}
-        maxLength={1000}
-        multiline
-        placeholder={t('appointments.assistantMessagePlaceholder')}
-        placeholderTextColor={colors.textSecondary}
-        style={[
-          styles.input,
-          styles.messageInput,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            color: colors.textPrimary,
-          },
-        ]}
-      />
+        <Input
+          label={t('appointments.assistantMessageLabel')}
+          value={message}
+          onChangeText={(value) => {
+            setMessage(value);
+            resetResult();
+          }}
+          maxLength={1000}
+          multiline
+          placeholder={t('appointments.assistantMessagePlaceholder')}
+        />
 
-      {formError ? <Text tone="error">{formError}</Text> : null}
-      {mutation.isError ? <Text tone="error">{getErrorMessage(mutation.error, t)}</Text> : null}
-      <Button
-        label={t('appointments.assistantSearchButton')}
-        icon="search-outline"
-        loading={mutation.isPending}
-        onPress={handleSearch}
-      />
+        {formError ? <Text variant="caption" tone="error">{formError}</Text> : null}
+        {mutation.isError ? (
+          <Text variant="caption" tone="error">{getErrorMessage(mutation.error, t)}</Text>
+        ) : null}
+        <Button
+          label={t('appointments.assistantSearchButton')}
+          icon="search-outline"
+          loading={mutation.isPending}
+          onPress={handleSearch}
+        />
+      </Card>
 
       {mutation.data ? (
-        <View style={[styles.reply, { backgroundColor: colors.infoLight }]}>
+        <Card variant="featured">
           <Text>{mutation.data.reply}</Text>
-        </View>
+        </Card>
       ) : null}
 
       {mutation.data && mutation.data.suggestedDepartments.length > 0 ? (
@@ -367,7 +347,7 @@ export function AppointmentAssistant() {
       ) : null}
 
       {mutation.data?.slots.map((slot) => (
-        <View key={`${slot.doctorId}-${slot.startsAt}`} style={styles.slot}>
+        <Card key={`${slot.doctorId}-${slot.startsAt}`} variant="interactive">
           <View style={styles.optionText}>
             <Text bold tone="brand">
               {slot.doctorName}
@@ -381,33 +361,21 @@ export function AppointmentAssistant() {
             variant="outline"
             onPress={() => continueBooking(slot)}
           />
-        </View>
+        </Card>
       ))}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  disclaimer: { padding: spacing.md, borderRadius: radius.md },
   option: {
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.md,
+    padding: spacing.sm + 2,
+    borderRadius: radius.lg,
     borderWidth: 1,
   },
-  optionText: { flex: 1, gap: spacing.xs },
-  input: {
-    minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: fontSizes.body,
-  },
-  messageInput: { minHeight: 88, textAlignVertical: 'top' },
-  reply: { padding: spacing.md, borderRadius: radius.md },
-  slot: { gap: spacing.sm, paddingVertical: spacing.sm },
+  optionText: { flex: 1, gap: 2 },
 });

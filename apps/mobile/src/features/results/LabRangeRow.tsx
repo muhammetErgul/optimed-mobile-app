@@ -1,3 +1,4 @@
+import type { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { LabMetric, MetricFlag } from '@optimed/shared';
@@ -12,6 +13,12 @@ const FLAG_TONE: Record<MetricFlag, BadgeTone> = {
   low: 'warning',
   normal: 'success',
   high: 'accent',
+};
+
+const FLAG_ICON: Record<MetricFlag, keyof typeof Ionicons.glyphMap> = {
+  low: 'arrow-down-circle-outline',
+  normal: 'checkmark-circle-outline',
+  high: 'arrow-up-circle-outline',
 };
 
 function computeMarkerPercent(metric: LabMetric): {
@@ -42,10 +49,8 @@ export function LabRangeRow({ metric }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
-  const rangeText =
-    metric.refMin !== null && metric.refMax !== null
-      ? `${metric.refMin} – ${metric.refMax} ${metric.unit}`
-      : '-';
+  const hasRange = metric.refMin !== null && metric.refMax !== null;
+  const rangeText = hasRange ? `${metric.refMin} – ${metric.refMax} ${metric.unit}` : '-';
 
   const { bandStartPct, bandWidthPct, markerPct } = computeMarkerPercent(metric);
   const abnormal = metric.flag !== 'normal';
@@ -59,12 +64,11 @@ export function LabRangeRow({ metric }: Props) {
             <Text bold tone="brand">
               {metric.name}
             </Text>
-            {abnormal ? (
-              <Badge
-                label={t(`results.flag_${metric.flag}`).toLocaleUpperCase('tr-TR')}
-                tone={FLAG_TONE[metric.flag]}
-              />
-            ) : null}
+            <Badge
+              label={t(`results.flag_${metric.flag}`).toLocaleUpperCase('tr-TR')}
+              tone={FLAG_TONE[metric.flag]}
+              icon={FLAG_ICON[metric.flag]}
+            />
           </View>
           <Text variant="caption" tone="secondary">
             {t('results.referenceRange', { range: rangeText })}
@@ -81,27 +85,29 @@ export function LabRangeRow({ metric }: Props) {
         </View>
       </View>
 
-      <View style={[styles.track, { backgroundColor: colors.background }]}>
-        <View
-          style={[
-            styles.normalBand,
-            {
-              left: `${bandStartPct}%`,
-              width: `${bandWidthPct}%`,
-              backgroundColor: colors.infoLight,
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.marker,
-            {
-              left: `${markerPct}%`,
-              backgroundColor: abnormal ? colors.accent : colors.info,
-            },
-          ]}
-        />
-      </View>
+      {hasRange ? (
+        <View style={[styles.track, { backgroundColor: colors.background }]}>
+          <View
+            style={[
+              styles.normalBand,
+              {
+                left: `${bandStartPct}%`,
+                width: `${bandWidthPct}%`,
+                backgroundColor: colors.infoLight,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.marker,
+              {
+                left: `${markerPct}%`,
+                backgroundColor: abnormal ? colors.accent : colors.info,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

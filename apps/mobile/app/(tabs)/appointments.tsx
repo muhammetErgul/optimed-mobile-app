@@ -1,23 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Button, Screen, Text } from '@/components/ui';
+import { Button, Screen, SegmentedControl, Text } from '@/components/ui';
 import { AppointmentCard } from '@/features/appointments/AppointmentCard';
 import { useCancelAppointment, useMyAppointments } from '@/features/appointments/useAppointments';
 import { PatientContextBar } from '@/features/results/PatientContextBar';
 import { useAccessiblePatients } from '@/features/results/useClinicalData';
 import { getErrorMessage } from '@/lib/errorMessages';
 import { usePatientContextStore } from '@/store/patientContextStore';
-import { MIN_TOUCH_TARGET, radius, useTheme } from '@/theme';
 
 type AppointmentSegment = 'upcoming' | 'past';
 
 export default function AppointmentsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const [segment, setSegment] = useState<AppointmentSegment>('upcoming');
   const accessible = useAccessiblePatients();
@@ -76,36 +73,14 @@ export default function AppointmentsScreen() {
         </Text>
       ) : null}
 
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.segmentTrack,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+      <SegmentedControl
+        value={segment}
+        onChange={setSegment}
+        options={[
+          { key: 'upcoming', label: t('appointments.tabUpcoming') },
+          { key: 'past', label: t('appointments.tabPast') },
         ]}
-      >
-        {(['upcoming', 'past'] as const).map((key) => {
-          const active = segment === key;
-          const label =
-            key === 'upcoming' ? t('appointments.tabUpcoming') : t('appointments.tabPast');
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="tab"
-              accessibilityLabel={label}
-              accessibilityState={{ selected: active }}
-              onPress={() => setSegment(key)}
-              style={[
-                styles.segmentPill,
-                { backgroundColor: active ? colors.primary : 'transparent' },
-              ]}
-            >
-              <Text bold style={{ color: active ? colors.textOnPrimary : colors.textSecondary }}>
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      />
 
       {cancelMutation.isError ? (
         <Text tone="error" accessibilityLiveRegion="polite">
@@ -175,19 +150,3 @@ export default function AppointmentsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  segmentTrack: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  segmentPill: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

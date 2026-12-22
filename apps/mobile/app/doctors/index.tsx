@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { DoctorItem } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Card, Input, Screen, Text } from '@/components/ui';
+import { SmartImage } from '@/components/SmartImage';
+import { Badge, Card, Input, PressableScale, Screen, Text } from '@/components/ui';
 import { HOSPITALS, type HospitalBranchCode } from '@/constants/hospitals';
 import { formatDoctorDisplayName } from '@/features/appointments/dateSlots';
 import { useAllDoctors, useHospitals } from '@/features/appointments/useAppointments';
@@ -19,9 +20,8 @@ type BranchFilter = 'all' | HospitalBranchCode;
 
 function DoctorPortrait({ doctor }: { doctor: DoctorItem }) {
   const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
 
-  if (!doctor.photoUrl || failed) {
+  if (!doctor.photoUrl) {
     return (
       <View style={[styles.portraitBox, { backgroundColor: colors.background }]}>
         <Ionicons name="person" size={40} color={colors.textSecondary} />
@@ -31,12 +31,11 @@ function DoctorPortrait({ doctor }: { doctor: DoctorItem }) {
 
   return (
     <View style={[styles.portraitBox, { backgroundColor: colors.background }]}>
-      <Image
+      <SmartImage
         source={{ uri: doctor.photoUrl }}
         resizeMode="contain"
-        accessibilityRole="image"
         accessibilityLabel={formatDoctorDisplayName(doctor.title, doctor.fullName)}
-        onError={() => setFailed(true)}
+        fallbackIcon="person"
         style={styles.portraitImage}
       />
     </View>
@@ -60,7 +59,10 @@ export default function DoctorsDirectoryScreen() {
   const selectGlobalHospital = useHospitalStore((state) => state.select);
 
   const hospitalsQuery = useHospitals();
-  const hospitals = hospitalsQuery.data?.items ?? [];
+  const hospitals = useMemo(
+    () => hospitalsQuery.data?.items ?? [],
+    [hospitalsQuery.data?.items],
+  );
 
   const activeHospitalId =
     branchFilter === 'all'
@@ -111,165 +113,198 @@ export default function DoctorsDirectoryScreen() {
     ...HOSPITALS.map((h) => ({ key: h.code, label: h.name })),
   ];
 
-  const bookWithDoctor = (doc: DoctorItem): void => {
-    const hosp = hospitalById.get(doc.hospitalId);
-    if (hosp) {
-      selectGlobalHospital(hosp.code, doc.hospitalId);
-    }
-    router.push({
-      pathname: '/appointments/new',
-      params: {
-        hospitalId: doc.hospitalId,
-        departmentId: doc.departmentId,
-        doctorId: doc.id,
-      },
-    });
-  };
+  const bookWithDoctor = useCallback(
+    (doc: DoctorItem): void => {
+      const hosp = hospitalById.get(doc.hospitalId);
+      if (hosp) {
+        selectGlobalHospital(hosp.code, doc.hospitalId);
+      }
+      router.push({
+        pathname: '/appointments/new',
+        params: {
+          hospitalId: doc.hospitalId,
+          departmentId: doc.departmentId,
+          doctorId: doc.id,
+        },
+      });
+    },
+    [hospitalById, router, selectGlobalHospital],
+  );
+
+  const renderDoctor = useCallback(
+    ({ item: doc }: { item: DoctorItem }) => {
+      const display = formatDoctorDisplayName(doc.title, doc.fullName);
+      const deptName = departmentNameById.get(doc.departmentId) ?? '';
+      const hosp = hospitalById.get(doc.hospitalId);
+      return (
+        <Card style={styles.doctorCard}>
+          <View style={styles.cardTop}>
+            <DoctorPortrait doctor={doc} />
+            <View style={styles.infoCol}>
+              {hosp ? (
+                <Badge
+                  label={hosp.district ?? hosp.name}
+                  tone="neutral"
+                  icon="location-outline"
+                />
+              ) : null}
+              <Text variant="subtitle" bold tone="brand" numberOfLines={2}>
+                {display}
+              </Text>
+              {deptName ? (
+                <Text variant="caption" bold style={{ color: colors.info }} numberOfLines={2}>
+                  {deptName}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`${t('doctors.bookNow')} - ${display}`}
+              haptic
+              onPress={() => bookWithDoctor(doc)}
+              containerStyle={{ flex: 1 }}
+              style={[styles.bookBtn, { backgroundColor: colors.accent }]}
+            >
+              <Ionicons name="calendar-outline" size={16} color={colors.textOnAccent} />
+              <Text variant="caption" bold style={{ color: colors.textOnAccent }}>
+                {t('doctors.bookNow')}
+              </Text>
+            </PressableScale>
+
+            {doc.profileUrl ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`${t('doctors.viewProfile')} - ${display}`}
+                onPress={() => void Linking.openURL(doc.profileUrl!)}
+                style={({ pressed }) => [
+                  styles.profileBtn,
+                  {
+                    borderColor: colors.primary,
+                    backgroundColor: colors.surface,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="open-outline" size={15} color={colors.primary} />
+                <Text variant="caption" bold tone="brand">
+                  {t('doctors.viewProfile')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </Card>
+      );
+    },
+    [bookWithDoctor, colors, departmentNameById, hospitalById, t],
+  );
+
+  const isLoading = hospitalsQuery.isLoading || doctorsQuery.isLoading;
+  const isError = hospitalsQuery.isError || doctorsQuery.isError;
 
   return (
-    <Screen showBrandHeader={false}>
-      <PageTopBar
-        title={t('doctors.title')}
-        subtitle={t('doctors.subtitle')}
-        onBack={() => router.back()}
-      />
+    <Screen scroll={false} showBrandHeader={false} padded={false}>
+      <FlatList
+        data={isLoading || isError ? [] : filteredDoctors}
+        keyExtractor={(doc) => doc.id}
+        renderItem={renderDoctor}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
+            <PageTopBar
+              title={t('doctors.title')}
+              subtitle={t('doctors.subtitle')}
+              onBack={() => router.back()}
+            />
 
-      <Input
-        leadingIcon="search"
-        placeholder={t('doctors.searchPlaceholder')}
-        value={search}
-        onChangeText={setSearch}
-      />
+            <Input
+              leadingIcon="search"
+              placeholder={t('doctors.searchPlaceholder')}
+              value={search}
+              onChangeText={setSearch}
+            />
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipRow}
-      >
-        {filterChips.map((chip) => {
-          const active = branchFilter === chip.key;
-          return (
-            <Pressable
-              key={chip.key}
-              accessibilityRole="tab"
-              accessibilityLabel={chip.label}
-              accessibilityState={{ selected: active }}
-              onPress={() => setBranchFilter(chip.key)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? colors.primary : colors.surface,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-              ]}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
             >
-              <Text
-                variant="caption"
-                bold
-                style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
-              >
-                {chip.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {doctorsQuery.isSuccess ? (
-        <View style={styles.countRow}>
-          <Badge
-            label={t('doctors.countBadge', { count: filteredDoctors.length })}
-            tone="info"
-            icon="people-outline"
-          />
-        </View>
-      ) : null}
-
-      <QueryState
-        isLoading={hospitalsQuery.isLoading || doctorsQuery.isLoading}
-        isError={hospitalsQuery.isError || doctorsQuery.isError}
-        error={doctorsQuery.error ?? hospitalsQuery.error}
-        isEmpty={filteredDoctors.length === 0}
-        onRetry={() => {
-          void hospitalsQuery.refetch();
-          void doctorsQuery.refetch();
-        }}
-        emptyTitle={t('doctors.emptyTitle')}
-        emptyDescription={t('doctors.emptyText')}
-      >
-        {filteredDoctors.map((doc) => {
-          const display = formatDoctorDisplayName(doc.title, doc.fullName);
-          const deptName = departmentNameById.get(doc.departmentId) ?? '';
-          const hosp = hospitalById.get(doc.hospitalId);
-          return (
-            <Card key={doc.id} style={styles.doctorCard}>
-              <View style={styles.cardTop}>
-                <DoctorPortrait doctor={doc} />
-                <View style={styles.infoCol}>
-                  {hosp ? (
-                    <Badge
-                      label={hosp.district ?? hosp.name}
-                      tone="neutral"
-                      icon="location-outline"
-                    />
-                  ) : null}
-                  <Text variant="subtitle" bold tone="brand" numberOfLines={2}>
-                    {display}
-                  </Text>
-                  {deptName ? (
-                    <Text variant="caption" bold style={{ color: colors.info }} numberOfLines={2}>
-                      {deptName}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-
-              <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('doctors.bookNow')} - ${display}`}
-                  onPress={() => bookWithDoctor(doc)}
-                  style={({ pressed }) => [
-                    styles.bookBtn,
-                    { backgroundColor: colors.accent, opacity: pressed ? 0.86 : 1 },
-                  ]}
-                >
-                  <Ionicons name="calendar-outline" size={16} color={colors.textOnAccent} />
-                  <Text variant="caption" bold style={{ color: colors.textOnAccent }}>
-                    {t('doctors.bookNow')}
-                  </Text>
-                </Pressable>
-
-                {doc.profileUrl ? (
+              {filterChips.map((chip) => {
+                const active = branchFilter === chip.key;
+                return (
                   <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel={`${t('doctors.viewProfile')} - ${display}`}
-                    onPress={() => void Linking.openURL(doc.profileUrl!)}
-                    style={({ pressed }) => [
-                      styles.profileBtn,
+                    key={chip.key}
+                    accessibilityRole="tab"
+                    accessibilityLabel={chip.label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setBranchFilter(chip.key)}
+                    style={[
+                      styles.chip,
                       {
-                        borderColor: colors.primary,
-                        backgroundColor: colors.surface,
-                        opacity: pressed ? 0.8 : 1,
+                        backgroundColor: active ? colors.primary : colors.surface,
+                        borderColor: active ? colors.primary : colors.border,
                       },
                     ]}
                   >
-                    <Ionicons name="open-outline" size={15} color={colors.primary} />
-                    <Text variant="caption" bold tone="brand">
-                      {t('doctors.viewProfile')}
+                    <Text
+                      variant="caption"
+                      bold
+                      style={{ color: active ? colors.textOnPrimary : colors.textBrand }}
+                    >
+                      {chip.label}
                     </Text>
                   </Pressable>
-                ) : null}
+                );
+              })}
+            </ScrollView>
+
+            {doctorsQuery.isSuccess ? (
+              <View style={styles.countRow}>
+                <Badge
+                  label={t('doctors.countBadge', { count: filteredDoctors.length })}
+                  tone="info"
+                  icon="people-outline"
+                />
               </View>
-            </Card>
-          );
-        })}
-      </QueryState>
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          <QueryState
+            isLoading={isLoading}
+            isError={isError}
+            error={doctorsQuery.error ?? hospitalsQuery.error}
+            isEmpty={!isLoading && !isError && filteredDoctors.length === 0}
+            onRetry={() => {
+              void hospitalsQuery.refetch();
+              void doctorsQuery.refetch();
+            }}
+            emptyTitle={t('doctors.emptyTitle')}
+            emptyDescription={t('doctors.emptyText')}
+          >
+            {null}
+          </QueryState>
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  listContent: {
+    padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.xl + spacing.sm,
+  },
+  headerBlock: {
+    gap: spacing.md,
+  },
   chipRow: {
     gap: spacing.sm,
   },

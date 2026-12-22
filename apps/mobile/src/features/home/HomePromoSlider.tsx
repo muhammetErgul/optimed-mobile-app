@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui';
+import { HorizontalCarousel } from '@/components/HorizontalCarousel';
+import { SmartImage } from '@/components/SmartImage';
+import { PressableScale, Text } from '@/components/ui';
 import { OPTIMED_HERO_SLIDES } from '@/constants/optimedBrand';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -19,31 +21,31 @@ export function HomePromoSlider() {
       <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
         {t('home.promoHeading')}
       </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+      <HorizontalCarousel
+        snapInterval={SLIDE_WIDTH + spacing.sm + 2}
+        gap={spacing.sm + 2}
+        showIndicator
+        itemCount={OPTIMED_HERO_SLIDES.length}
       >
         {OPTIMED_HERO_SLIDES.map((slide) => (
-          <Pressable
+          <PressableScale
             key={slide.id}
             accessibilityRole="button"
             accessibilityLabel={t(slide.titleKey)}
             onPress={() => router.push(slide.targetRoute)}
-            style={({ pressed }) => [
+            containerStyle={styles.cardContainer}
+            style={[
               styles.card,
               {
                 backgroundColor: colors.headerBackground,
                 borderColor: colors.border,
-                opacity: pressed ? 0.9 : 1,
               },
             ]}
           >
-            <Image
+            <SmartImage
               source={{ uri: slide.imageUrl }}
-              resizeMode="cover"
-              accessibilityRole="image"
               accessibilityLabel={t(slide.titleKey)}
+              fallbackIcon="ribbon-outline"
               style={StyleSheet.absoluteFill}
             />
             <View style={styles.scrim}>
@@ -71,19 +73,19 @@ export function HomePromoSlider() {
                 </View>
               </View>
             </View>
-          </Pressable>
+          </PressableScale>
         ))}
-      </ScrollView>
+      </HorizontalCarousel>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: spacing.sm + 2,
+  cardContainer: {
+    width: SLIDE_WIDTH,
   },
   card: {
-    width: SLIDE_WIDTH,
+    width: '100%',
     height: SLIDE_HEIGHT,
     borderRadius: radius.xl,
     overflow: 'hidden',

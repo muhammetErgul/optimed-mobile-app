@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import {
   upsertPatientProfileSchema,
@@ -11,8 +12,10 @@ import {
 } from '@optimed/shared';
 import { Button, Card, ErrorState, Input, Skeleton, Text } from '@/components/ui';
 import { getErrorMessage } from '@/lib/errorMessages';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { triggerSuccessHaptic } from '@/lib/haptics';
 import { ApiRequestError } from '@/services/apiClient';
-import { spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import {
   createIdempotencyKey,
   formatAppointmentDateTimeTr,
@@ -35,11 +38,62 @@ interface ProfileFormValues {
 
 const HTTP_NOT_FOUND = 404;
 
+function BookedSuccess({ onContinue }: { onContinue: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(reduced ? 1 : 0.6)).current;
+
+  useEffect(() => {
+    triggerSuccessHaptic();
+    if (reduced) {
+      scale.setValue(1);
+      return undefined;
+    }
+    const animation = Animated.spring(scale, {
+      toValue: 1,
+      friction: 6,
+      tension: 120,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, scale]);
+
+  return (
+    <View style={{ gap: spacing.md, alignItems: 'center', paddingTop: spacing.lg }}>
+      <Animated.View
+        style={{
+          width: 88,
+          height: 88,
+          borderRadius: 44,
+          backgroundColor: colors.successLight,
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: [{ scale }],
+        }}
+      >
+        <Ionicons name="checkmark-circle" size={56} color={colors.success} />
+      </Animated.View>
+      <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
+        {t('appointments.bookedTitle')}
+      </Text>
+      <Text tone="secondary" style={{ textAlign: 'center' }}>
+        {t('appointments.bookedText')}
+      </Text>
+      <View style={{ alignSelf: 'stretch' }}>
+        <Button label={t('appointments.bookedAction')} onPress={onContinue} />
+      </View>
+    </View>
+  );
+}
+
 export function ConfirmBookingStep({ hospital, department, doctor, slot, onSuccess }: Props) {
   const { t } = useTranslation();
   const profileQuery = useOwnProfile();
   const bookMutation = useBookAppointment();
   const [idempotencyKey] = useState(createIdempotencyKey);
+  const [booked, setBooked] = useState(false);
 
   const needsProfile =
     profileQuery.error instanceof ApiRequestError && profileQuery.error.status === HTTP_NOT_FOUND;
@@ -47,6 +101,10 @@ export function ConfirmBookingStep({ hospital, department, doctor, slot, onSucce
   const { control, handleSubmit } = useForm<ProfileFormValues>({
     defaultValues: { firstName: '', lastName: '' },
   });
+
+  if (booked) {
+    return <BookedSuccess onContinue={onSuccess} />;
+  }
 
   if (profileQuery.isLoading) {
     return (
@@ -75,7 +133,7 @@ export function ConfirmBookingStep({ hospital, department, doctor, slot, onSucce
           ? { firstName: newProfile.firstName.trim(), lastName: newProfile.lastName.trim() }
           : undefined,
       },
-      { onSuccess },
+      { onSuccess: () => setBooked(true) },
     );
   };
 

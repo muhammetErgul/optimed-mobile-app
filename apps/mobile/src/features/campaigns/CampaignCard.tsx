@@ -1,8 +1,9 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { CampaignItem } from '@optimed/shared';
+import { SmartImage } from '@/components/SmartImage';
 import { Badge, Card, Text } from '@/components/ui';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, spacing } from '@/theme';
 import { primaryRuleBadgeLabel } from './useCampaigns';
 
 interface Props {
@@ -11,19 +12,17 @@ interface Props {
 
 export function CampaignCard({ campaign }: Props) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const badgeText = primaryRuleBadgeLabel(campaign);
   const topRule = campaign.rules[0];
 
   return (
     <Card style={styles.card}>
       {campaign.imageUrl ? (
-        <Image
+        <SmartImage
           source={{ uri: campaign.imageUrl }}
-          resizeMode="cover"
-          accessibilityRole="image"
           accessibilityLabel={campaign.title}
-          style={[styles.cover, { backgroundColor: colors.skeleton }]}
+          fallbackIcon="pricetag-outline"
+          style={styles.cover}
         />
       ) : null}
       <View style={styles.body}>

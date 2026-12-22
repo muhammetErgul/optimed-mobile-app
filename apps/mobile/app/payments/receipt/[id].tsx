@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatusName } from '@optimed/shared';
+import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
 import { Badge, Button, Card, Screen, Text, type BadgeTone } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
@@ -9,7 +10,7 @@ import { formatTry } from '@/features/campaigns/useCampaigns';
 import { useOrderDetail, useRefundPayment } from '@/features/payments/usePayments';
 import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 const STATUS_TONES: Record<OrderStatusName, BadgeTone> = {
   pending: 'warning',
@@ -43,12 +44,8 @@ export default function PaymentReceiptScreen() {
   };
 
   return (
-    <Screen>
-      <Button label={t('common.back')} variant="outline" onPress={() => router.back()} />
-
-      <Text variant="title" bold accessibilityRole="header">
-        {t('payments.receiptTitle')}
-      </Text>
+    <Screen showBrandHeader={false}>
+      <PageTopBar title={t('payments.receiptTitle')} onBack={() => router.back()} />
 
       <QueryState
         isLoading={orderQuery.isLoading}
@@ -129,11 +126,16 @@ export default function PaymentReceiptScreen() {
                   </View>
                 ))}
 
-                <View style={styles.row}>
+                <View
+                  style={[
+                    styles.totalHighlight,
+                    { backgroundColor: colors.surfaceSelected, borderColor: colors.border },
+                  ]}
+                >
                   <Text variant="bodyLarge" bold tone="brand">
                     {t('campaigns.payableTotal')}
                   </Text>
-                  <Text variant="bodyLarge" bold tone="brand">
+                  <Text variant="subtitle" bold tone="brand">
                     {formatTry(order.total)}
                   </Text>
                 </View>
@@ -178,5 +180,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: spacing.sm,
     gap: spacing.xs,
+  },
+  totalHighlight: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
   },
 });

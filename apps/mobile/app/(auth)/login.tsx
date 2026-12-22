@@ -204,7 +204,15 @@ export default function LoginScreen() {
                 ]}
               >
                 <Ionicons name={svc.icon} size={18} color={colors.primary} />
-                <Text variant="caption" bold tone="brand" numberOfLines={1} style={{ flex: 1 }}>
+                <Text
+                  variant="caption"
+                  bold
+                  tone="brand"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  style={{ flex: 1, fontSize: 12, lineHeight: 16, letterSpacing: -0.15 }}
+                >
                   {svc.label}
                 </Text>
               </Pressable>
@@ -314,7 +322,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm + 4,
     borderRadius: radius.lg,
     borderWidth: 1,
   },

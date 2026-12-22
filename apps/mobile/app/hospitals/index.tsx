@@ -74,7 +74,7 @@ export default function HospitalsDirectoryScreen() {
                 resizeMode="cover"
                 accessibilityRole="image"
                 accessibilityLabel={branchTitle}
-                style={StyleSheet.absoluteFill}
+                style={styles.heroImage}
               />
               <View style={[styles.districtPill, { backgroundColor: colors.surface }]}>
                 <Ionicons name="location-sharp" size={13} color={colors.info} />
@@ -171,12 +171,19 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   heroBanner: {
+    position: 'relative',
+    width: '100%',
     height: 112,
-    padding: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+  },
+  heroImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
   },
   districtPill: {
     position: 'absolute',

@@ -10,6 +10,12 @@ export interface ColorTokens {
   accentLight: string;
   headerBackground: string;
   headerControlBg: string;
+  /** Secondary text on the navy header; stays readable in light and dark themes. */
+  textOnHeaderMuted: string;
+  /** Soft decorative shape tint used behind header content. */
+  headerDecor: string;
+  /** Selected-surface tint for cards and rows. */
+  surfaceSelected: string;
   background: string;
   surface: string;
   border: string;
@@ -37,6 +43,9 @@ export const lightColors: ColorTokens = {
   accentLight: '#FFF1EB', // soft orange tint for high-value / accent badges
   headerBackground: '#00158A', // verified: mobile & desktop top header section containing logolight
   headerControlBg: '#1C309E', // translucent-look navy pill button on #00158A hero
+  textOnHeaderMuted: '#C9D0F0', // AA-contrast secondary text on #00158A
+  headerDecor: '#1A2FA0', // subtle geometric shape tint on the header
+  surfaceSelected: '#F0F3FF', // selected card/row tint
   background: '#F4F7FA', // soft clinical canvas matching Figma v2 card contrast
   surface: '#FFFFFF', // verified: .wid1 & .hastaneitem card background
   border: '#E4E8F0', // clean subtle card & input border
@@ -65,6 +74,9 @@ export const darkColors: ColorTokens = {
   accentLight: '#3B1E12',
   headerBackground: '#081245',
   headerControlBg: '#16256E',
+  textOnHeaderMuted: '#C3CCF2',
+  headerDecor: '#0E1B5C',
+  surfaceSelected: '#1A2552',
   background: '#0B1024',
   surface: '#131B38',
   border: '#232F5C',

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui';
@@ -23,7 +24,14 @@ function StatTile({ value, label, icon }: StatTileProps) {
       <View style={[styles.iconBox, { backgroundColor: colors.primaryLight }]}>
         <Ionicons name={icon} size={18} color={colors.primary} />
       </View>
-      <Text variant="title" bold tone="brand">
+      <Text
+        variant="title"
+        bold
+        tone="brand"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
         {value}
       </Text>
       <Text variant="caption" tone="secondary" numberOfLines={2}>
@@ -35,7 +43,11 @@ function StatTile({ value, label, icon }: StatTileProps) {
 
 export function OptimedStatsSection() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const gradientColors: readonly [string, string, string] =
+    scheme === 'dark'
+      ? ['#070E36', '#0E1C61', '#15277C']
+      : ['#00106B', '#00158A', '#0D26A8'];
 
   return (
     <View style={{ gap: spacing.sm }}>
@@ -53,7 +65,12 @@ export function OptimedStatsSection() {
         <StatTile value="300+" label={t('home.statBeds')} icon="bed-outline" />
       </View>
 
-      <View style={[styles.globalCard, { backgroundColor: colors.headerBackground }]}>
+      <LinearGradient
+        colors={gradientColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.globalCard}
+      >
         <View style={{ flex: 1, gap: 4 }}>
           <Text variant="caption" bold style={{ color: colors.accent }}>
             OPTIMED INTERNATIONAL
@@ -61,7 +78,7 @@ export function OptimedStatsSection() {
           <Text variant="subtitle" bold style={{ color: '#FFFFFF' }}>
             {t('home.statCountriesTitle')}
           </Text>
-          <Text variant="caption" style={{ color: colors.primaryLight }}>
+          <Text variant="caption" style={{ color: colors.textOnHeaderMuted }}>
             {t('home.statCountriesSub')}
           </Text>
         </View>
@@ -72,7 +89,7 @@ export function OptimedStatsSection() {
           accessibilityLabel={t('home.statCountriesTitle')}
           style={styles.globe}
         />
-      </View>
+      </LinearGradient>
     </View>
   );
 }

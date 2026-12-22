@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { HorizontalCarousel } from '@/components/HorizontalCarousel';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Card, Text } from '@/components/ui';
+import { SmartImage } from '@/components/SmartImage';
+import { Badge, Card, PressableScale, Text } from '@/components/ui';
 import { CONTENT_CATEGORY_VISUALS } from '@/features/content/contentMeta';
 import { useContentPosts } from '@/features/content/useContentFeed';
 import { useHospitalStore } from '@/store/hospitalStore';
@@ -20,7 +22,12 @@ export function HealthFeedPreview() {
   const items = query.data?.items ?? [];
 
   return (
-    <View style={[styles.editorialBand, { backgroundColor: colors.headerBackground }]}>
+    <View
+      style={[
+        styles.editorialBand,
+        { backgroundColor: colors.headerBackground, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.sectionHeader}>
         <Text
           variant="subtitle"
@@ -51,16 +58,15 @@ export function HealthFeedPreview() {
         emptyTitle={t('feed.emptyTitle')}
         emptyDescription={t('feed.emptyText')}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}
+        <HorizontalCarousel
+          snapInterval={PREVIEW_CARD_WIDTH + spacing.md}
+          gap={spacing.md}
         >
           {items.map((post) => {
             const visual = CONTENT_CATEGORY_VISUALS[post.category];
             const palette = visual.resolveCoverColors(colors);
             return (
-              <Pressable
+              <PressableScale
                 key={post.id}
                 accessibilityRole="button"
                 accessibilityLabel={post.title}
@@ -69,11 +75,10 @@ export function HealthFeedPreview() {
                 <Card style={styles.card}>
                   <View style={[styles.banner, { backgroundColor: palette.bg }]}>
                     {post.imageUrl ? (
-                      <Image
+                      <SmartImage
                         source={{ uri: post.imageUrl }}
-                        resizeMode="cover"
-                        accessibilityRole="image"
                         accessibilityLabel={post.title}
+                        fallbackIcon={visual.icon}
                         style={StyleSheet.absoluteFill}
                       />
                     ) : (
@@ -104,10 +109,10 @@ export function HealthFeedPreview() {
                     </View>
                   </View>
                 </Card>
-              </Pressable>
+              </PressableScale>
             );
           })}
-        </ScrollView>
+        </HorizontalCarousel>
       </QueryState>
     </View>
   );
@@ -116,6 +121,7 @@ export function HealthFeedPreview() {
 const styles = StyleSheet.create({
   editorialBand: {
     borderRadius: radius.xl + 4,
+    borderWidth: 1,
     padding: spacing.md,
     gap: spacing.xs,
   },
@@ -128,9 +134,6 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
-  },
-  row: {
-    gap: spacing.md,
   },
   card: {
     width: PREVIEW_CARD_WIDTH,

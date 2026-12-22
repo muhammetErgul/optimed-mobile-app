@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,7 +9,7 @@ import {
   type FoodMealType,
 } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
-import { Badge, Button, Card, Input, Screen, Text } from '@/components/ui';
+import { Badge, Button, Card, Input, PressableScale, Screen, Text } from '@/components/ui';
 import { AiSafetyBanner } from '@/features/ai/AiSafetyBanner';
 import {
   isDeviceImagePickerAvailable,
@@ -102,7 +102,7 @@ export default function FoodCalorieScreen() {
             {FOOD_MEAL_TYPES.map((type) => {
               const selected = mealType === type;
               return (
-                <Pressable
+                <PressableScale
                   key={type}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -122,7 +122,7 @@ export default function FoodCalorieScreen() {
                   >
                     {t(`ai.meal_${type}`)}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -136,7 +136,7 @@ export default function FoodCalorieScreen() {
             {SAMPLE_PHOTOS.map((sample) => {
               const selected = !customImage && selectedSample.key === sample.key;
               return (
-                <Pressable
+                <PressableScale
                   key={sample.key}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -147,7 +147,7 @@ export default function FoodCalorieScreen() {
                   style={[
                     styles.chip,
                     {
-                      backgroundColor: selected ? colors.primaryLight : colors.surface,
+                      backgroundColor: selected ? colors.surfaceSelected : colors.surface,
                       borderColor: selected ? colors.primary : colors.border,
                     },
                   ]}
@@ -155,7 +155,7 @@ export default function FoodCalorieScreen() {
                   <Text variant="caption" bold tone="brand">
                     {t(`ai.sample_${sample.key}`)}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -197,25 +197,40 @@ export default function FoodCalorieScreen() {
       </Card>
 
       {mutation.data ? (
-        <Card>
+        <Card variant="featured">
           <Badge
             label={t('ai.calorieConfidence', { level: t(`ai.confidence_${mutation.data.confidence}`) })}
             tone={mutation.data.emergencyFlag ? 'error' : 'info'}
           />
-          <Text variant="subtitle" bold tone="brand">
+          <Text variant="title" bold tone="brand">
             {`${mutation.data.estimatedKcalMin}–${mutation.data.estimatedKcalMax} kcal`}
           </Text>
           <Text>{mutation.data.summary}</Text>
           <View style={styles.macroRow}>
-            <View style={styles.macroItem}>
+            <View
+              style={[
+                styles.macroItem,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
               <Text variant="caption" tone="secondary">{t('ai.macroProtein')}</Text>
               <Text bold tone="brand">{`${mutation.data.macros.proteinGrams} g`}</Text>
             </View>
-            <View style={styles.macroItem}>
+            <View
+              style={[
+                styles.macroItem,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
               <Text variant="caption" tone="secondary">{t('ai.macroCarbs')}</Text>
               <Text bold tone="brand">{`${mutation.data.macros.carbsGrams} g`}</Text>
             </View>
-            <View style={styles.macroItem}>
+            <View
+              style={[
+                styles.macroItem,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
               <Text variant="caption" tone="secondary">{t('ai.macroFat')}</Text>
               <Text bold tone="brand">{`${mutation.data.macros.fatGrams} g`}</Text>
             </View>
@@ -233,7 +248,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   macroRow: {
@@ -242,5 +257,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.xs,
   },
-  macroItem: { flex: 1, alignItems: 'center', gap: 2 },
+  macroItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
 });

@@ -1,22 +1,27 @@
-// The website uses the "Poppins" font (verified in style.css). Bundling it needs a font-loading
-// dependency (expo-font + @expo-google-fonts/poppins) which is not approved yet, so the platform
-// system font is used for now. TODO: verify — decide on Poppins before release.
+/** Bundled Poppins font family names loaded via expo-font in app/_layout.tsx. */
+export const fontFamilies = {
+  regular: 'Poppins_400Regular',
+  medium: 'Poppins_500Medium',
+  semibold: 'Poppins_600SemiBold',
+  bold: 'Poppins_700Bold',
+} as const;
+
 export const fontSizes = {
   caption: 12,
-  body: 16,
-  bodyLarge: 18,
-  subtitle: 20,
-  title: 24,
-  headline: 30,
+  body: 15,
+  bodyLarge: 17,
+  subtitle: 19,
+  title: 23,
+  headline: 28,
 } as const;
 
 export const lineHeights = {
-  caption: 16,
-  body: 24,
-  bodyLarge: 26,
-  subtitle: 28,
-  title: 32,
-  headline: 38,
+  caption: 17,
+  body: 23,
+  bodyLarge: 25,
+  subtitle: 27,
+  title: 31,
+  headline: 36,
 } as const;
 
 export const fontWeights = {

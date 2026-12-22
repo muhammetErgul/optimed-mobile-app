@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { upsertPatientProfileSchema } from '@optimed/shared';
+import { PageTopBar } from '@/components/PageTopBar';
 import { Badge, Button, Card, ErrorState, Input, Screen, Skeleton, Text } from '@/components/ui';
 import { useOwnProfile } from '@/features/appointments/useAppointments';
 import { formatTry, useOrderQuote } from '@/features/campaigns/useCampaigns';
@@ -11,7 +13,7 @@ import { createPaymentIdempotencyKey, useStartCheckout } from '@/features/paymen
 import { getErrorMessage } from '@/lib/errorMessages';
 import { ApiRequestError } from '@/services/apiClient';
 import { useCheckoutDraftStore } from '@/store/checkoutDraftStore';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 interface ProfileFormValues {
   firstName: string;
@@ -84,15 +86,12 @@ export default function PaymentCheckoutScreen() {
     : () => launchPayment();
 
   return (
-    <Screen>
-      <Button label={t('common.back')} variant="outline" onPress={() => router.back()} />
-
-      <Text variant="title" bold accessibilityRole="header">
-        {t('payments.checkoutTitle')}
-      </Text>
-      <Text variant="caption" tone="secondary">
-        {t('payments.checkoutSubtitle')}
-      </Text>
+    <Screen showBrandHeader={false}>
+      <PageTopBar
+        title={t('payments.checkoutTitle')}
+        subtitle={t('payments.checkoutSubtitle')}
+        onBack={() => router.back()}
+      />
 
       <Card>
         <Text variant="subtitle" bold tone="brand">
@@ -128,11 +127,16 @@ export default function PaymentCheckoutScreen() {
                 </Text>
               </View>
             ))}
-            <View style={styles.line}>
+            <View
+              style={[
+                styles.totalHighlight,
+                { backgroundColor: colors.surfaceSelected, borderColor: colors.border },
+              ]}
+            >
               <Text variant="bodyLarge" bold tone="brand">
                 {t('campaigns.payableTotal')}
               </Text>
-              <Text variant="bodyLarge" bold tone="brand">
+              <Text variant="subtitle" bold tone="brand">
                 {formatTry(quoteQuery.data.total)}
               </Text>
             </View>
@@ -186,8 +190,13 @@ export default function PaymentCheckoutScreen() {
         </Card>
       ) : null}
 
-      <Card>
-        <Badge label={t('payments.pciSecurityTitle')} tone="info" />
+      <Card variant="flat">
+        <View style={styles.securityHeader}>
+          <View style={[styles.securityIcon, { backgroundColor: colors.infoLight }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={colors.info} />
+          </View>
+          <Badge label={t('payments.pciSecurityTitle')} tone="info" />
+        </View>
         <Text variant="caption" tone="secondary">
           {t('payments.pciSecurityNotice')}
         </Text>
@@ -221,5 +230,28 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: spacing.sm,
     gap: spacing.xs,
+  },
+  totalHighlight: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  securityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  securityIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

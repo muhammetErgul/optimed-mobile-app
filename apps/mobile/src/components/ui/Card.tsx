@@ -2,22 +2,37 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { radius, spacing, useTheme } from '@/theme';
 
+/**
+ * standard    – default information card
+ * interactive – tappable card, slightly stronger border
+ * featured    – prominent card with a brand accent edge
+ * flat        – no elevation, for dense lists
+ */
+export type CardVariant = 'standard' | 'interactive' | 'featured' | 'flat';
+
 interface Props {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  variant?: CardVariant;
+  selected?: boolean;
 }
 
-export function Card({ children, style }: Props) {
+export function Card({ children, style, variant = 'standard', selected = false }: Props) {
   const { colors } = useTheme();
+  const isFlat = variant === 'flat';
   return (
     <View
       style={[
         styles.card,
+        isFlat ? null : styles.elevated,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: selected ? colors.surfaceSelected : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
           shadowColor: colors.primaryDark,
         },
+        variant === 'featured'
+          ? { borderLeftWidth: 4, borderLeftColor: colors.accent }
+          : null,
         style,
       ]}
     >
@@ -32,6 +47,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: spacing.md,
     gap: spacing.sm,
+  },
+  elevated: {
     ...Platform.select({
       ios: {
         shadowOffset: { width: 0, height: 4 },

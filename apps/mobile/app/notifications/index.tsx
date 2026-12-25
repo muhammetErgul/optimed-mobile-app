@@ -73,9 +73,8 @@ export default function NotificationsScreen() {
               style={styles.pressable}
             >
               <Card
-                style={
-                  unread ? { borderColor: colors.info, backgroundColor: colors.surface } : undefined
-                }
+                variant="layered"
+                style={unread ? { borderColor: colors.info } : undefined}
               >
                 <View style={styles.topRow}>
                   <View style={styles.iconAndTitle}>

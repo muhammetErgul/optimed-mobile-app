@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandHeader } from '@/components/BrandHeader';
 import { spacing, useTheme } from '@/theme';
 
@@ -20,11 +20,14 @@ export function Screen({
   safeTop = true,
 }: Props) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const topEdges = showBrandHeader
     ? (['left', 'right'] as const)
     : safeTop
       ? (['top', 'left', 'right'] as const)
       : (['left', 'right'] as const);
+
+  const bottomPad = spacing.xl + spacing.sm + insets.bottom;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -33,16 +36,37 @@ export function Screen({
           <BrandHeader />
         </SafeAreaView>
       ) : null}
-      <SafeAreaView edges={topEdges} style={styles.body}>
+      <SafeAreaView edges={topEdges} style={[styles.body, { backgroundColor: colors.background }]}>
         {scroll ? (
           <ScrollView
-            contentContainerStyle={padded ? styles.content : styles.unpaddedContent}
+            style={[styles.scroll, { backgroundColor: colors.background }]}
+            contentContainerStyle={[
+              padded ? styles.content : styles.unpaddedContent,
+              styles.scrollContent,
+              {
+                backgroundColor: colors.background,
+                paddingBottom: bottomPad,
+              },
+            ]}
             keyboardShouldPersistTaps="handled"
+            overScrollMode="never"
+            showsVerticalScrollIndicator={false}
           >
             {children}
           </ScrollView>
         ) : (
-          <View style={padded ? styles.content : styles.unpaddedContent}>{children}</View>
+          <View
+            style={[
+              padded ? styles.content : styles.unpaddedContent,
+              styles.nonScrollBody,
+              {
+                backgroundColor: colors.background,
+                paddingBottom: bottomPad,
+              },
+            ]}
+          >
+            {children}
+          </View>
         )}
       </SafeAreaView>
     </View>
@@ -52,6 +76,9 @@ export function Screen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl + spacing.sm },
-  unpaddedContent: { paddingBottom: spacing.xl + spacing.sm },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  nonScrollBody: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.md },
+  unpaddedContent: {},
 });

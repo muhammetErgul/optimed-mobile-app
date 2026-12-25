@@ -47,7 +47,7 @@ function Splash() {
 
 function AppGate() {
   const { t } = useTranslation();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const bootstrapped = useSessionStore((state) => state.bootstrapped);
   const themeHydrated = useThemeStore((state) => state.hydrated);
   const isSignedIn = useSessionStore((state) => state.isSignedIn);
@@ -63,6 +63,13 @@ function AppGate() {
   });
 
   usePushTokenRegistration(isSignedIn && consentsOk);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.style.backgroundColor = colors.background;
+      document.body.style.backgroundColor = colors.background;
+    }
+  }, [colors.background]);
 
   useEffect(() => {
     const extra = Constants.expoConfig?.extra as
@@ -96,7 +103,12 @@ function AppGate() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <OfflineBanner />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Protected guard={!onboardingDone && !isSignedIn}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
@@ -140,14 +152,14 @@ function AppGate() {
 
 function WebPhoneFrame({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
 
   if (Platform.OS !== 'web') {
-    return <>{children}</>;
+    return <View style={{ flex: 1, backgroundColor: colors.background }}>{children}</View>;
   }
 
   if (width < 520) {
-    return <View style={{ flex: 1 }}>{children}</View>;
+    return <View style={{ flex: 1, backgroundColor: colors.background }}>{children}</View>;
   }
 
   const isDark = scheme === 'dark';
@@ -155,6 +167,7 @@ function WebPhoneFrame({ children }: { children: ReactNode }) {
     flex: 1,
     width: '100%',
     maxWidth: 430,
+    backgroundColor: colors.background,
     overflow: 'hidden',
     borderLeftWidth: 1,
     borderRightWidth: 1,

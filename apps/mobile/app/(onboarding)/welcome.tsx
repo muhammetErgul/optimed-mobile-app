@@ -161,6 +161,7 @@ export default function WelcomeScreen() {
   const current = slides[activeIndex] ?? slides[0];
   const isLast = activeIndex === TOTAL_SLIDES - 1;
 
+  const rootBg = isDark ? colors.background : colors.surface;
   const stageBg = isDark ? '#0E1630' : '#F7F5F0';
   const controlBg = isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 21, 138, 0.08)';
   const controlFg = isDark ? colors.textOnPrimary : colors.primary;
@@ -174,11 +175,13 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: isDark ? colors.background : colors.surface }]}>
+    <View style={[styles.root, { backgroundColor: rootBg }]}>
       <ScrollView
+        style={{ flex: 1, backgroundColor: rootBg }}
         bounces={false}
+        overScrollMode="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: rootBg }]}
       >
         <View
           style={[

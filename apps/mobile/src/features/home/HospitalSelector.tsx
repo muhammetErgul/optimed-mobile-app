@@ -13,7 +13,7 @@ import { fetchHospitals } from '@/services/catalogService';
 import { useHospitalStore } from '@/store/hospitalStore';
 import { radius, spacing, useTheme } from '@/theme';
 
-const CARD_WIDTH = 204;
+const CARD_WIDTH = 196;
 
 function isHospitalBranchCode(code: string): code is HospitalBranchCode {
   return code === 'cerkezkoy' || code === 'corlu' || code === 'kapakli';
@@ -50,7 +50,6 @@ export function HospitalSelector() {
       title: localizeHospitalTitle(branch.code, branch.title, activeLocale),
       district: branch.district,
       city: branch.city,
-      phoneDisplay: branch.phoneDisplay,
     };
   });
 
@@ -58,8 +57,7 @@ export function HospitalSelector() {
     <View accessibilityRole="radiogroup" accessibilityLabel={t('home.selectHospital')}>
       <HorizontalCarousel
         snapInterval={CARD_WIDTH + spacing.sm}
-        showIndicator
-        itemCount={options.length}
+        showIndicator={false}
         contentStyle={styles.row}
       >
         {options.map((hospital) => {
@@ -73,67 +71,46 @@ export function HospitalSelector() {
               accessibilityRole="radio"
               accessibilityLabel={hospital.title}
               accessibilityState={{ selected }}
+              haptic="selection"
               onPress={() => select(hospital.code, hospital.id)}
               containerStyle={styles.cardContainer}
               style={[
                 styles.card,
                 {
-                  backgroundColor: selected ? colors.surfaceSelected : colors.surface,
-                  borderColor: selected ? colors.primary : colors.border,
-                  borderWidth: selected ? 2 : 1,
+                  backgroundColor: selected ? colors.surfaceSelected : colors.surfaceSubtle,
+                  borderColor: selected ? colors.primary : 'transparent',
+                  borderWidth: selected ? 1.5 : 0,
                 },
               ]}
             >
               {imageSource ? (
-                <View style={styles.imageWrap}>
+                <View style={styles.thumbWrap}>
                   <SmartImage
                     source={imageSource}
                     accessibilityLabel={hospital.title}
                     fallbackIcon="business-outline"
-                    style={styles.image}
+                    style={styles.thumb}
                   />
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.surface,
-                      },
-                    ]}
-                  >
-                    {selected ? (
-                      <Ionicons name="checkmark-circle" size={14} color={colors.textOnPrimary} />
-                    ) : (
-                      <Text
-                        variant="caption"
-                        bold
-                        style={{ color: colors.success, fontSize: 10, lineHeight: 12 }}
-                      >
-                        7/24
-                      </Text>
-                    )}
-                  </View>
                 </View>
               ) : null}
 
               <View style={styles.body}>
-                <Text variant="caption" bold tone="brand" numberOfLines={1}>
-                  {hospital.title}
+                <Text variant="caption" semibold tone="brand" numberOfLines={1}>
+                  {hospital.district}
                 </Text>
-                <Text variant="caption" tone="secondary" numberOfLines={1}>
-                  {`${hospital.district} / ${hospital.city}`}
+                <Text
+                  variant="caption"
+                  tone="secondary"
+                  numberOfLines={1}
+                  style={styles.metaText}
+                >
+                  {`7/24 · ${hospital.city}`}
                 </Text>
-                <View style={styles.phoneRow}>
-                  <Ionicons name="call-outline" size={12} color={colors.info} />
-                  <Text
-                    variant="caption"
-                    bold
-                    numberOfLines={1}
-                    style={{ color: colors.info, fontSize: 11, lineHeight: 14 }}
-                  >
-                    {hospital.phoneDisplay}
-                  </Text>
-                </View>
               </View>
+
+              {selected ? (
+                <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+              ) : null}
             </PressableScale>
           );
         })}
@@ -147,37 +124,30 @@ const styles = StyleSheet.create({
   cardContainer: { width: CARD_WIDTH },
   card: {
     width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.xs + 4,
+    paddingRight: spacing.sm + 2,
     borderRadius: radius.xl,
+  },
+  thumbWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: radius.md,
     overflow: 'hidden',
+    flexShrink: 0,
   },
-  imageWrap: {
-    height: 92,
-    width: '100%',
-    position: 'relative',
-  },
-  image: {
+  thumb: {
     width: '100%',
     height: '100%',
   },
-  statusBadge: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    minWidth: 26,
-    height: 22,
-    paddingHorizontal: 6,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   body: {
-    padding: spacing.sm + 2,
-    gap: 3,
+    flex: 1,
+    gap: 2,
   },
-  phoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+  metaText: {
+    fontSize: 11,
+    lineHeight: 14,
   },
 });

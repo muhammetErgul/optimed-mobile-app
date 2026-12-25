@@ -1,5 +1,5 @@
 import type { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { LabMetric, MetricFlag } from '@optimed/shared';
 import { Badge, Text, type BadgeTone } from '@/components/ui';
@@ -7,6 +7,9 @@ import { radius, spacing, useTheme } from '@/theme';
 
 interface Props {
   metric: LabMetric;
+  compact?: boolean;
+  selected?: boolean;
+  onPress?: () => void;
 }
 
 const FLAG_TONE: Record<MetricFlag, BadgeTone> = {
@@ -45,7 +48,7 @@ function computeMarkerPercent(metric: LabMetric): {
   };
 }
 
-export function LabRangeRow({ metric }: Props) {
+export function LabRangeRow({ metric, compact = false, selected = false, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
@@ -55,20 +58,35 @@ export function LabRangeRow({ metric }: Props) {
   const { bandStartPct, bandWidthPct, markerPct } = computeMarkerPercent(metric);
   const abnormal = metric.flag !== 'normal';
   const valueColor = abnormal ? colors.accent : colors.textBrand;
+  const statusLabel = t(`results.flag_${metric.flag}`);
 
-  return (
-    <View style={styles.container}>
+  const content = (
+    <View
+      style={[
+        styles.container,
+        compact ? styles.compactPad : null,
+        selected ? { backgroundColor: colors.surfaceSelected } : null,
+      ]}
+    >
       <View style={styles.topRow}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.titleRow}>
-            <Text bold tone="brand">
+            {!abnormal ? (
+              <View
+                style={[styles.normalDot, { backgroundColor: colors.success }]}
+                accessibilityElementsHidden
+              />
+            ) : null}
+            <Text semibold tone="brand" numberOfLines={2} style={{ flexShrink: 1 }}>
               {metric.name}
             </Text>
-            <Badge
-              label={t(`results.flag_${metric.flag}`).toLocaleUpperCase('tr-TR')}
-              tone={FLAG_TONE[metric.flag]}
-              icon={FLAG_ICON[metric.flag]}
-            />
+            {abnormal ? (
+              <Badge
+                label={statusLabel.toLocaleUpperCase('tr-TR')}
+                tone={FLAG_TONE[metric.flag]}
+                icon={FLAG_ICON[metric.flag]}
+              />
+            ) : null}
           </View>
           <Text variant="caption" tone="secondary">
             {t('results.referenceRange', { range: rangeText })}
@@ -76,17 +94,19 @@ export function LabRangeRow({ metric }: Props) {
         </View>
 
         <View style={styles.valueBox}>
-          <Text variant="subtitle" bold style={{ color: valueColor }}>
+          <Text variant="bodyLarge" bold style={{ color: valueColor }}>
             {String(metric.value)}
           </Text>
-          <Text variant="caption" tone="secondary">
-            {metric.unit}
-          </Text>
+          {metric.unit ? (
+            <Text variant="caption" tone="secondary">
+              {metric.unit}
+            </Text>
+          ) : null}
         </View>
       </View>
 
       {hasRange ? (
-        <View style={[styles.track, { backgroundColor: colors.background }]}>
+        <View style={[styles.track, { backgroundColor: colors.surfaceSubtle }]}>
           <View
             style={[
               styles.normalBand,
@@ -99,10 +119,11 @@ export function LabRangeRow({ metric }: Props) {
           />
           <View
             style={[
-              styles.marker,
+              styles.markerDot,
               {
                 left: `${markerPct}%`,
                 backgroundColor: abnormal ? colors.accent : colors.info,
+                borderColor: colors.surface,
               },
             ]}
           />
@@ -110,11 +131,37 @@ export function LabRangeRow({ metric }: Props) {
       ) : null}
     </View>
   );
+
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${metric.name}, ${metric.value} ${metric.unit}, ${statusLabel}`}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        style={({ pressed }) => (pressed ? { opacity: 0.78 } : null)}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${metric.name}, ${metric.value} ${metric.unit}, ${statusLabel}`}
+    >
+      {content}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
+  },
+  compactPad: {
+    paddingVertical: 2,
   },
   topRow: {
     flexDirection: 'row',
@@ -126,17 +173,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: spacing.xs,
+    gap: 6,
+  },
+  normalDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   valueBox: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 4,
+    gap: 3,
+    flexShrink: 0,
   },
   track: {
-    height: 8,
+    height: 6,
     borderRadius: radius.pill,
-    overflow: 'hidden',
+    justifyContent: 'center',
     position: 'relative',
   },
   normalBand: {
@@ -145,11 +198,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderRadius: radius.pill,
   },
-  marker: {
+  markerDot: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 5,
-    borderRadius: 2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    marginLeft: -5,
+    top: -2,
   },
 });

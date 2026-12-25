@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Card, PressableScale, Text } from '@/components/ui';
+import { PressableScale, Text } from '@/components/ui';
 import { useResultsList } from '@/features/results/useClinicalData';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 /**
- * Compact privacy-safe summary banner on the Home screen when a ready result exists.
+ * Compact privacy-safe tonal notification strip on the Home screen when a ready result exists.
  * Never displays clinical measurement values or interpretations.
  */
 export function NewResultBanner() {
@@ -32,48 +32,48 @@ export function NewResultBanner() {
       accessibilityLabel={`${t('home.newResultTitle')} — ${latest.title}`}
       haptic
       onPress={() => router.navigate('/results')}
+      style={[styles.strip, { backgroundColor: colors.successLight }]}
     >
-      <Card variant="featured" style={styles.card}>
-        <View style={[styles.iconTile, { backgroundColor: colors.successLight }]}>
-          <Ionicons
-            name={latest.type === 'radiology' ? 'scan-outline' : 'flask-outline'}
-            size={22}
-            color={colors.success}
-          />
-        </View>
+      <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
+        <Ionicons
+          name={latest.type === 'radiology' ? 'scan-outline' : 'flask-outline'}
+          size={20}
+          color={colors.success}
+        />
+      </View>
 
-        <View style={styles.copy}>
-          <Text bold tone="brand" numberOfLines={2} style={styles.title}>
-            {t('home.newResultTitle')}
-          </Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
-            {metaLine}
-          </Text>
-        </View>
+      <View style={styles.copy}>
+        <Text semibold style={[styles.title, { color: colors.success }]} numberOfLines={2}>
+          {t('home.newResultTitle')}
+        </Text>
+        <Text variant="caption" tone="secondary" numberOfLines={1}>
+          {metaLine}
+        </Text>
+      </View>
 
-        <View style={[styles.actionPill, { backgroundColor: colors.primaryLight }]}>
-          <Text variant="caption" bold tone="brand" numberOfLines={1}>
-            {t('home.newResultAction')}
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
-        </View>
-      </Card>
+      <View style={[styles.actionPill, { backgroundColor: colors.surface }]}>
+        <Text variant="caption" bold tone="brand" numberOfLines={1}>
+          {t('home.newResultAction')}
+        </Text>
+        <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+      </View>
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  strip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.sm + 4,
     paddingHorizontal: spacing.md,
+    borderRadius: radius.xl,
   },
-  iconTile: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
   },
   actionPill: {
     flexShrink: 0,
-    minHeight: MIN_TOUCH_TARGET - 8,
-    paddingHorizontal: spacing.sm + 2,
+    minHeight: MIN_TOUCH_TARGET - 10,
+    paddingHorizontal: spacing.sm + 3,
     borderRadius: radius.pill,
     flexDirection: 'row',
     alignItems: 'center',

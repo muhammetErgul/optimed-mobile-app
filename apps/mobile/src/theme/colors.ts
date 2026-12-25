@@ -18,6 +18,14 @@ export interface ColorTokens {
   surfaceSelected: string;
   background: string;
   surface: string;
+  surfaceElevated: string;
+  surfaceSubtle: string;
+  surfaceGlass: string;
+  surfaceGlassBorder: string;
+  hairline: string;
+  heroGradientStart: string;
+  heroGradientMid: string;
+  heroGradientEnd: string;
   border: string;
   textPrimary: string;
   textSecondary: string;
@@ -48,6 +56,14 @@ export const lightColors: ColorTokens = {
   surfaceSelected: '#F0F3FF', // selected card/row tint
   background: '#F4F7FA', // soft clinical canvas matching Figma v2 card contrast
   surface: '#FFFFFF', // verified: .wid1 & .hastaneitem card background
+  surfaceElevated: '#FFFFFF', // elevated primary pass/sheet surface
+  surfaceSubtle: '#EEF2F8', // borderless tonal surface to soften card repetition
+  surfaceGlass: 'rgba(255, 255, 255, 0.14)', // translucent control surface on hero navy
+  surfaceGlassBorder: 'rgba(255, 255, 255, 0.24)', // crisp rim on glass controls
+  hairline: '#E7ECF4', // delicate divider inside grouped surfaces
+  heroGradientStart: '#000E5C', // deepest Optimed hero stop
+  heroGradientMid: '#00158A', // primary Optimed brand navy
+  heroGradientEnd: '#1330BD', // lifted cobalt highlight stop
   border: '#E4E8F0', // clean subtle card & input border
   textPrimary: '#1F1F1F', // verified: --siyah
   textSecondary: '#61667F', // verified: .aciklama li & #footer .alt .copy
@@ -79,6 +95,14 @@ export const darkColors: ColorTokens = {
   surfaceSelected: '#1A2552',
   background: '#0B1024',
   surface: '#131B38',
+  surfaceElevated: '#192347',
+  surfaceSubtle: '#0F1733',
+  surfaceGlass: 'rgba(255, 255, 255, 0.09)',
+  surfaceGlassBorder: 'rgba(255, 255, 255, 0.16)',
+  hairline: '#1E2B57',
+  heroGradientStart: '#050B2B',
+  heroGradientMid: '#0A1652',
+  heroGradientEnd: '#15287D',
   border: '#232F5C',
   textPrimary: '#F4F6FC',
   textSecondary: '#A3AED0',

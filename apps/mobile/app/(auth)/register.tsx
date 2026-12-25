@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { otpRequestSchema } from '@optimed/shared';
 import { OptimedWordmark } from '@/components/OptimedWordmark';
@@ -27,6 +27,7 @@ type Citizenship = 'tr' | 'foreign';
 export default function RegisterScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const setPendingPhone = useSessionStore((state) => state.setPendingPhone);
   const setPendingRegistration = useSessionStore((state) => state.setPendingRegistration);
@@ -519,10 +520,20 @@ export default function RegisterScreen() {
         visible={privacyModalOpen}
         transparent
         animationType="slide"
+        statusBarTranslucent
+        navigationBarTranslucent
         onRequestClose={() => setPrivacyModalOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: colors.surface,
+                paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md,
+              },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <Text variant="subtitle" bold tone="brand" style={{ flex: 1 }}>
                 {privacyDoc?.title ?? t('auth.readPrivacyNotice')}
@@ -667,7 +678,8 @@ const styles = StyleSheet.create({
     maxHeight: '75%',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
     gap: spacing.md,
   },
   modalHeader: {

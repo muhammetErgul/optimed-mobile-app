@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { AppointmentSlot, DepartmentItem, DoctorItem, HospitalItem } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
 import { QueryState } from '@/components/QueryState';
 import { Badge, Button, Card, PressableScale, Text } from '@/components/ui';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import {
   formatAppointmentDateTimeTr,
@@ -39,6 +41,7 @@ export function SlotPickerStep({
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
   const slotsQuery = useDoctorSlots(doctor.id, selectedDate);
   const slots = slotsQuery.data?.slots ?? [];
   const hasAnyAvailable = slots.some((slot) => slot.available);
@@ -48,35 +51,42 @@ export function SlotPickerStep({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Card>
-        <View style={styles.docHeader}>
-          <AvatarCircle
-            name={doctorDisplay}
-            photoUrl={doctor.photoUrl}
-            size={58}
-            variant="primary"
-          />
-          <View style={{ flex: 1, gap: 4 }}>
-            <View style={styles.docNameRow}>
-              <Text variant="subtitle" bold tone="brand" style={{ flexShrink: 1 }}>
-                {doctorDisplay}
-              </Text>
-              <Badge label={department.name.toLocaleUpperCase('tr-TR')} tone="info" />
-            </View>
-            {doctor.title ? (
-              <Text variant="caption" tone="secondary">
-                {doctor.title}
-              </Text>
-            ) : null}
-            <View style={styles.locationRow}>
-              <Ionicons name="location-sharp" size={14} color={colors.info} />
-              <Text variant="caption" tone="secondary">
-                {hospital.name}
-              </Text>
-            </View>
+      {/* Soft tonal clinical header strip instead of heavy box */}
+      <View
+        style={[
+          styles.docStrip,
+          {
+            backgroundColor: colors.surfaceSubtle,
+            borderLeftColor: colors.primary,
+          },
+        ]}
+      >
+        <AvatarCircle
+          name={doctorDisplay}
+          photoUrl={doctor.photoUrl}
+          size={56}
+          variant="primary"
+        />
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={styles.docNameRow}>
+            <Text variant="subtitle" bold tone="brand" style={{ flexShrink: 1 }}>
+              {doctorDisplay}
+            </Text>
+            <Badge label={department.name.toLocaleUpperCase('tr-TR')} tone="info" />
+          </View>
+          {doctor.title ? (
+            <Text variant="caption" tone="secondary">
+              {doctor.title}
+            </Text>
+          ) : null}
+          <View style={styles.locationRow}>
+            <Ionicons name="location-sharp" size={14} color={colors.info} />
+            <Text variant="caption" tone="secondary">
+              {hospital.name}
+            </Text>
           </View>
         </View>
-      </Card>
+      </View>
 
       <View style={styles.sectionTitleRow}>
         <Text variant="subtitle" bold tone="brand">
@@ -102,18 +112,20 @@ export function SlotPickerStep({
               accessibilityRole="radio"
               accessibilityLabel={day.label}
               accessibilityState={{ selected }}
+              haptic="selection"
+              scaleTo={0.94}
               onPress={() => onSelectDate(day.isoDate)}
               style={[
                 styles.dayCard,
                 {
-                  backgroundColor: selected ? colors.primary : colors.surface,
-                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.primary : colors.surfaceElevated,
+                  borderColor: selected ? colors.primary : colors.hairline,
                 },
               ]}
             >
               <Text
                 variant="caption"
-                bold
+                semibold
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -128,6 +140,12 @@ export function SlotPickerStep({
               >
                 {String(day.dayNumber)}
               </Text>
+              <View
+                style={[
+                  styles.dayDot,
+                  { backgroundColor: selected ? colors.accent : 'transparent' },
+                ]}
+              />
             </PressableScale>
           );
         })}
@@ -172,26 +190,28 @@ export function SlotPickerStep({
                 accessibilityLabel={label}
                 accessibilityState={{ disabled: !slot.available, selected: isSelected }}
                 disabled={!slot.available}
+                haptic="selection"
+                scaleTo={0.93}
                 onPress={() => onSelectSlot(slot)}
                 containerStyle={styles.slotContainer}
                 style={[
                   styles.slotButton,
                   {
                     backgroundColor: !slot.available
-                      ? colors.border
+                      ? colors.surfaceSubtle
                       : isSelected
                         ? colors.info
-                        : colors.surface,
+                        : colors.surfaceElevated,
                     borderColor: !slot.available
-                      ? colors.border
+                      ? 'transparent'
                       : isSelected
                         ? colors.info
-                        : colors.border,
+                        : colors.hairline,
                   },
                 ]}
               >
                 <Text
-                  bold={slot.available}
+                  semibold={slot.available}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.85}
@@ -212,25 +232,32 @@ export function SlotPickerStep({
       </QueryState>
 
       {selectedSlot ? (
-        <Card style={styles.bottomBar}>
-          <View style={styles.selectedSummaryRow}>
-            <Ionicons name="calendar-outline" size={18} color={colors.info} />
-            <Text variant="caption" bold tone="secondary">
-              {formatAppointmentDateTimeTr(selectedSlot.startsAt)}
-            </Text>
-          </View>
-          <Button label={t('appointments.confirmButton')} onPress={onProceedConfirm} />
-        </Card>
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeInDown.duration(220).springify()}
+        >
+          <Card variant="layered" style={styles.bottomBar}>
+            <View style={styles.selectedSummaryRow}>
+              <Ionicons name="calendar-outline" size={18} color={colors.info} />
+              <Text variant="caption" bold tone="brand">
+                {formatAppointmentDateTimeTr(selectedSlot.startsAt)}
+              </Text>
+            </View>
+            <Button label={t('appointments.confirmButton')} onPress={onProceedConfirm} />
+          </Card>
+        </Animated.View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  docHeader: {
+  docStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    borderRadius: radius.xl,
+    borderLeftWidth: 4,
+    padding: spacing.md,
   },
   docNameRow: {
     flexDirection: 'row',
@@ -251,17 +278,24 @@ const styles = StyleSheet.create({
   },
   dateRow: {
     gap: spacing.sm,
+    paddingVertical: 2,
   },
   dayCard: {
-    minWidth: 58,
-    minHeight: 72,
+    minWidth: 60,
+    minHeight: 78,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
+  },
+  dayDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 2,
   },
   legendRow: {
     flexDirection: 'row',
@@ -291,13 +325,14 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 4,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bottomBar: {
     marginTop: spacing.xs,
+    gap: spacing.sm,
   },
   selectedSummaryRow: {
     flexDirection: 'row',

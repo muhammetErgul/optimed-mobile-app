@@ -25,6 +25,7 @@ interface Props extends Omit<TextProps, 'style'> {
   variant?: TextVariant;
   tone?: TextTone;
   bold?: boolean;
+  semibold?: boolean;
   medium?: boolean;
   children: ReactNode;
   style?: StyleProp<TextStyle>;
@@ -39,10 +40,17 @@ const TONE_KEYS: Record<TextTone, keyof ColorTokens> = {
   success: 'success',
 };
 
+const VARIANT_TRACKING: Partial<Record<TextVariant, number>> = {
+  headline: -0.6,
+  title: -0.35,
+  subtitle: -0.2,
+};
+
 export function Text({
   variant = 'body',
   tone,
   bold = false,
+  semibold = false,
   medium = false,
   style,
   ...rest
@@ -55,18 +63,24 @@ export function Text({
 
   const fontFamily = bold
     ? fontFamilies.bold
-    : medium
-      ? fontFamilies.medium
-      : fontFamilies.regular;
+    : semibold
+      ? fontFamilies.semibold
+      : medium
+        ? fontFamilies.medium
+        : fontFamilies.regular;
 
   const fontWeight =
     Platform.OS === 'android'
       ? undefined
       : bold
         ? fontWeights.bold
-        : medium
-          ? fontWeights.medium
-          : fontWeights.regular;
+        : semibold
+          ? '600'
+          : medium
+            ? fontWeights.medium
+            : fontWeights.regular;
+
+  const letterSpacing = rtl ? undefined : VARIANT_TRACKING[variant];
 
   return (
     <RNText
@@ -79,6 +93,7 @@ export function Text({
           lineHeight: lineHeights[variant],
           fontFamily,
           ...(fontWeight ? { fontWeight } : null),
+          ...(letterSpacing !== undefined ? { letterSpacing } : null),
           color: colors[TONE_KEYS[resolvedTone]],
           writingDirection: rtl ? 'rtl' : 'ltr',
         },

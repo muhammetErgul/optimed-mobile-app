@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ContentPostItem } from '@optimed/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AvatarCircle } from '@/components/AvatarCircle';
+import { MedicalIllustration } from '@/components/illustrations/MedicalIllustrations';
 import { SmartImage } from '@/components/SmartImage';
 import { Badge, Card, PressableScale, Text } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
@@ -20,24 +22,27 @@ interface Props {
 
 export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const [expanded, setExpanded] = useState(false);
 
   const visual = CONTENT_CATEGORY_VISUALS[post.category];
-  const coverPalette = visual.resolveCoverColors(colors);
   const authorLabel = post.hospitalName ?? t('common.appName');
   const categoryLabel = t(`feed.category_${post.category}`);
   const timestamp = formatAppointmentDateTimeTr(post.publishedAt ?? post.createdAt);
 
   const bodyText = post.body ?? '';
   const canExpand = bodyText.length > BODY_COLLAPSE_THRESHOLD;
+  const scrimColors: readonly [string, string] =
+    scheme === 'dark'
+      ? ['rgba(11, 16, 36, 0.0)', 'rgba(11, 16, 36, 0.88)']
+      : ['rgba(0, 14, 92, 0.0)', 'rgba(0, 14, 92, 0.78)'];
 
   return (
-    <Card style={styles.card}>
+    <Card variant="layered" style={styles.card}>
       <View style={styles.header}>
         <AvatarCircle name={authorLabel} size={38} variant="primary" />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text bold tone="brand" numberOfLines={1}>
+          <Text semibold tone="brand" numberOfLines={1}>
             {authorLabel}
           </Text>
           <Text variant="caption" tone="secondary">
@@ -58,22 +63,27 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
           style={styles.mediaFrame}
         />
       ) : (
-        <View style={[styles.coverArt, { backgroundColor: coverPalette.bg }]}>
-          <View style={[styles.coverIconCircle, { backgroundColor: colors.surface }]}>
-            <Ionicons name={visual.icon} size={36} color={coverPalette.fg} />
-          </View>
-          <Text
-            variant="subtitle"
-            bold
-            style={[styles.coverTitle, { color: colors.textBrand }]}
-            numberOfLines={3}
-          >
-            {post.title}
-          </Text>
+        <View style={styles.coverArt}>
+          <MedicalIllustration
+            category={post.category}
+            width="100%"
+            height={210}
+            variant="editorial"
+          />
+          <LinearGradient colors={scrimColors} style={styles.coverScrim}>
+            <Text
+              variant="subtitle"
+              bold
+              numberOfLines={2}
+              style={styles.coverTitle}
+            >
+              {post.title}
+            </Text>
+          </LinearGradient>
         </View>
       )}
 
-      <View style={[styles.actionBar, { borderBottomColor: colors.border }]}>
+      <View style={[styles.actionBar, { borderBottomColor: colors.hairline }]}>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={
@@ -82,6 +92,7 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
               : t('feed.likeAction', { count: post.likesCount })
           }
           accessibilityState={{ selected: post.likedByMe }}
+          haptic="selection"
           onPress={() => onToggleLike(post)}
           style={[
             styles.actionHit,
@@ -102,6 +113,7 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
           accessibilityRole="button"
           accessibilityLabel={post.bookmarkedByMe ? t('feed.unsaveAction') : t('feed.saveAction')}
           accessibilityState={{ selected: post.bookmarkedByMe }}
+          haptic="selection"
           onPress={() => onToggleBookmark(post)}
           style={[
             styles.actionHit,
@@ -120,9 +132,11 @@ export function ContentPostCard({ post, onToggleLike, onToggleBookmark }: Props)
       </View>
 
       <View style={styles.contentBody}>
-        <Text variant="subtitle" bold tone="brand">
-          {post.title}
-        </Text>
+        {post.imageUrl ? (
+          <Text variant="subtitle" bold tone="brand">
+            {post.title}
+          </Text>
+        ) : null}
         {bodyText ? (
           <Text tone="secondary" numberOfLines={expanded || !canExpand ? undefined : 3}>
             {bodyText}
@@ -150,6 +164,7 @@ const styles = StyleSheet.create({
     padding: 0,
     overflow: 'hidden',
     gap: 0,
+    borderWidth: 0,
   },
   header: {
     flexDirection: 'row',
@@ -163,22 +178,22 @@ const styles = StyleSheet.create({
     height: 220,
   },
   coverArt: {
-    minHeight: 196,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
+    width: '100%',
+    height: 210,
+    position: 'relative',
+    overflow: 'hidden',
   },
-  coverIconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+  coverScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
   },
   coverTitle: {
-    textAlign: 'center',
+    color: '#FFFFFF',
   },
   actionBar: {
     flexDirection: 'row',

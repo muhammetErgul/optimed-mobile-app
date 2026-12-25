@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { ResultSummary, ResultTypeName } from '@optimed/shared';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Badge, Card, Screen, Text } from '@/components/ui';
+import { Badge, Card, PressableScale, Screen, Text } from '@/components/ui';
 import {
   formatAppointmentDateTimeTr,
   formatShortDayMonthTr,
@@ -23,6 +23,7 @@ import {
   useResultDetail,
   useResultsList,
 } from '@/features/results/useClinicalData';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { usePatientContextStore } from '@/store/patientContextStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
@@ -51,25 +52,28 @@ function FeaturedLabCard({
   const previewMetrics = (detailQuery.data?.metrics ?? []).slice(0, 2);
 
   return (
-    <Card>
+    <Card variant="layered" style={styles.featuredCard}>
       <View style={styles.featuredTop}>
-        <Badge label={t('results.readyBadge')} tone="success" icon="checkmark-circle" />
+        <Badge
+          label={t('results.readyBadge')}
+          tone={summary.hasAbnormal ? 'warning' : 'success'}
+          icon="checkmark-circle"
+        />
         {summary.hasDocument ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('results.openPdf')}
+            haptic="light"
             onPress={() => pdfMutation.mutate({ resultId: summary.id, patientId })}
-            style={({ pressed }) => [
+            style={[
               styles.pdfRoundButton,
               {
-                borderColor: colors.info,
-                backgroundColor: colors.surface,
-                opacity: pressed ? 0.8 : 1,
+                backgroundColor: colors.infoLight,
               },
             ]}
           >
-            <Ionicons name="document-text" size={18} color={colors.info} />
-          </Pressable>
+            <Ionicons name="document-text-outline" size={18} color={colors.info} />
+          </PressableScale>
         ) : null}
       </View>
 
@@ -77,24 +81,36 @@ function FeaturedLabCard({
         accessibilityRole="button"
         accessibilityLabel={summary.title}
         onPress={onOpenDetail}
-        style={({ pressed }) => [styles.featuredBody, pressed ? { opacity: 0.85 } : null]}
+        style={({ pressed }) => [styles.featuredBody, pressed ? { opacity: 0.82 } : null]}
       >
-        <Text variant="subtitle" bold tone="brand">
-          {summary.title}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {[
-            summary.performedAt ? formatAppointmentDateTimeTr(summary.performedAt) : null,
-            summary.hospitalName,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+        <View style={{ gap: 2 }}>
+          <Text variant="subtitle" bold tone="brand">
+            {summary.title}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {[
+              summary.performedAt ? formatAppointmentDateTimeTr(summary.performedAt) : null,
+              summary.hospitalName,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </View>
 
         {previewMetrics.length > 0 ? (
-          <View style={styles.metricsPreview}>
-            {previewMetrics.map((metric) => (
-              <LabRangeRow key={metric.code} metric={metric} />
+          <View style={[styles.metricsPreview, { borderTopColor: colors.hairline }]}>
+            {previewMetrics.map((metric, idx) => (
+              <View
+                key={metric.code}
+                style={[
+                  styles.previewMetricItem,
+                  idx < previewMetrics.length - 1
+                    ? { borderBottomWidth: 1, borderBottomColor: colors.hairline }
+                    : null,
+                ]}
+              >
+                <LabRangeRow metric={metric} compact />
+              </View>
             ))}
           </View>
         ) : null}
@@ -160,8 +176,6 @@ export default function ResultsAndPrescriptionsScreen() {
 
       <PatientContextBar accessible={accessible.data} />
 
-      <ResultTurnaroundCard />
-
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -175,16 +189,24 @@ export default function ResultsAndPrescriptionsScreen() {
               accessibilityRole="tab"
               accessibilityLabel={chip.label}
               accessibilityState={{ selected: active }}
-              onPress={() => setFilter(chip.key)}
+              onPress={() => {
+                if (!active) {
+                  triggerSelectionHaptic();
+                  setFilter(chip.key);
+                }
+              }}
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: active ? colors.primary : colors.surface,
-                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? colors.primary : colors.surfaceSubtle,
                 },
               ]}
             >
-              <Text bold style={{ color: active ? colors.textOnPrimary : colors.textSecondary }}>
+              <Text
+                variant="caption"
+                semibold
+                style={{ color: active ? colors.textOnPrimary : colors.textSecondary }}
+              >
                 {chip.label}
               </Text>
             </Pressable>
@@ -210,66 +232,99 @@ export default function ResultsAndPrescriptionsScreen() {
             />
           ) : null}
 
-          {remainingResults.map((item) => {
-            const isPending = item.status === 'pending';
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={item.title}
-                disabled={isPending}
-                onPress={() => {
-                  if (!isPending) openResult(item.id);
-                }}
-              >
-                <Card>
-                  <View style={styles.cardTopRow}>
-                    <Badge
-                      label={isPending ? t('results.pendingBadge') : t('results.readyBadge')}
-                      tone={isPending ? 'info' : item.hasAbnormal ? 'warning' : 'success'}
-                      icon={isPending ? 'time-outline' : 'checkmark-circle'}
-                    />
-                    {item.performedAt ? (
-                      <Text variant="caption" tone="secondary">
-                        {formatShortDayMonthTr(item.performedAt)}
-                      </Text>
-                    ) : null}
-                  </View>
+          {remainingResults.length > 0 ? (
+            <Card variant="layered" style={styles.groupedCard}>
+              {remainingResults.map((item, idx) => {
+                const isPending = item.status === 'pending';
+                const statusDotColor = isPending
+                  ? colors.info
+                  : item.hasAbnormal
+                    ? colors.warning
+                    : colors.success;
+                const metaParts = [
+                  item.hospitalName,
+                  item.performedAt ? formatShortDayMonthTr(item.performedAt) : null,
+                ].filter(Boolean);
 
-                  <View style={styles.compactRow}>
-                    <View style={[styles.typeIconTile, { backgroundColor: colors.infoLight }]}>
-                      <Ionicons name={TYPE_ICONS[item.type]} size={22} color={colors.info} />
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.title}
+                    disabled={isPending}
+                    onPress={() => {
+                      if (!isPending) {
+                        triggerSelectionHaptic();
+                        openResult(item.id);
+                      }
+                    }}
+                    style={({ pressed }) => [
+                      styles.listRow,
+                      idx < remainingResults.length - 1
+                        ? { borderBottomWidth: 1, borderBottomColor: colors.hairline }
+                        : null,
+                      pressed && !isPending ? { backgroundColor: colors.surfaceSelected } : null,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.typeIconTile,
+                        { backgroundColor: isPending ? colors.surfaceSubtle : colors.infoLight },
+                      ]}
+                    >
+                      <Ionicons
+                        name={TYPE_ICONS[item.type]}
+                        size={20}
+                        color={isPending ? colors.textSecondary : colors.info}
+                      />
                     </View>
+
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text bold tone="brand">
+                      <Text semibold tone="brand" numberOfLines={2}>
                         {item.title}
                       </Text>
-                      {item.hospitalName ? (
-                        <Text variant="caption" tone="secondary">
-                          {item.hospitalName}
+                      {metaParts.length > 0 ? (
+                        <Text variant="caption" tone="secondary" numberOfLines={1}>
+                          {metaParts.join(' · ')}
                         </Text>
                       ) : null}
                       {isPending && item.estimatedReadyAt ? (
-                        <Text variant="caption" bold style={{ color: colors.info }}>
+                        <Text variant="caption" semibold style={{ color: colors.info }}>
                           {t('results.estimatedReadyLabel', {
                             time: formatSlotTimeTr(item.estimatedReadyAt),
                           })}
                         </Text>
                       ) : null}
                       {isPending ? (
-                        <Text variant="caption" tone="secondary">
+                        <Text variant="caption" tone="secondary" numberOfLines={2}>
                           {t('results.pendingAutoNotifyNote')}
                         </Text>
                       ) : null}
                     </View>
-                    {!isPending ? (
-                      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-                    ) : null}
-                  </View>
-                </Card>
-              </Pressable>
-            );
-          })}
+
+                    <View style={styles.trailingCol}>
+                      {isPending ? (
+                        <Badge label={t('results.pendingBadge')} tone="info" />
+                      ) : item.hasAbnormal ? (
+                        <View
+                          style={[styles.statusDot, { backgroundColor: statusDotColor }]}
+                          accessibilityLabel={t('results.readyBadge')}
+                        />
+                      ) : (
+                        <View
+                          style={[styles.statusDot, { backgroundColor: statusDotColor }]}
+                          accessibilityLabel={t('results.readyBadge')}
+                        />
+                      )}
+                      {!isPending ? (
+                        <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </Card>
+          ) : null}
         </QueryState>
       ) : (
         <QueryState
@@ -281,68 +336,77 @@ export default function ResultsAndPrescriptionsScreen() {
           emptyTitle={t('results.prescriptionsEmptyTitle')}
           emptyDescription={t('results.prescriptionsEmptyText')}
         >
-          {prescriptionItems.map((rx) => (
-            <Pressable
-              key={rx.id}
-              accessibilityRole="button"
-              accessibilityLabel={rx.departmentName ?? t('results.prescriptionDetailTitle')}
-              onPress={() =>
-                router.push({
-                  pathname: '/prescriptions/[id]',
-                  params: {
-                    id: rx.id,
-                    ...(selectedPatientId ? { patientId: selectedPatientId } : {}),
-                  },
-                })
-              }
-            >
-              <Card>
-                <View style={styles.cardTopRow}>
-                  <Badge
-                    label={t('results.medicationCount', { count: rx.medicationCount })}
-                    tone="info"
-                    icon="medkit-outline"
-                  />
-                  <Text variant="caption" tone="secondary">
-                    {formatShortDayMonthTr(rx.issuedAt)}
-                  </Text>
-                </View>
-                <View style={styles.compactRow}>
-                  <View style={[styles.typeIconTile, { backgroundColor: colors.infoLight }]}>
-                    <Ionicons name="document-text-outline" size={22} color={colors.info} />
+          <Card variant="layered" style={styles.groupedCard}>
+            {prescriptionItems.map((rx, idx) => {
+              const metaParts = [rx.doctorName, formatShortDayMonthTr(rx.issuedAt)].filter(Boolean);
+              return (
+                <Pressable
+                  key={rx.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={rx.departmentName ?? t('results.prescriptionDetailTitle')}
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    router.push({
+                      pathname: '/prescriptions/[id]',
+                      params: {
+                        id: rx.id,
+                        ...(selectedPatientId ? { patientId: selectedPatientId } : {}),
+                      },
+                    });
+                  }}
+                  style={({ pressed }) => [
+                    styles.listRow,
+                    idx < prescriptionItems.length - 1
+                      ? { borderBottomWidth: 1, borderBottomColor: colors.hairline }
+                      : null,
+                    pressed ? { backgroundColor: colors.surfaceSelected } : null,
+                  ]}
+                >
+                  <View style={[styles.typeIconTile, { backgroundColor: colors.primaryLight }]}>
+                    <Ionicons name="document-text-outline" size={20} color={colors.primary} />
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text bold tone="brand">
+                    <Text semibold tone="brand" numberOfLines={1}>
                       {rx.departmentName ?? t('results.prescriptionDetailTitle')}
                     </Text>
-                    {rx.doctorName ? (
-                      <Text variant="caption" tone="secondary">
-                        {rx.doctorName}
+                    {metaParts.length > 0 ? (
+                      <Text variant="caption" tone="secondary" numberOfLines={1}>
+                        {metaParts.join(' · ')}
                       </Text>
                     ) : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-                </View>
-              </Card>
-            </Pressable>
-          ))}
+                  <View style={styles.trailingCol}>
+                    <Badge
+                      label={t('results.medicationCount', { count: rx.medicationCount })}
+                      tone="info"
+                    />
+                    <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Card>
         </QueryState>
       )}
+
+      <ResultTurnaroundCard />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   chipRow: {
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   filterChip: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  featuredCard: {
+    gap: spacing.sm,
   },
   featuredTop: {
     flexDirection: 'row',
@@ -353,33 +417,48 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   pdfRoundButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
     borderRadius: radius.pill,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   metricsPreview: {
-    marginTop: spacing.xs,
-    gap: spacing.md,
+    borderTopWidth: 1,
+    paddingTop: spacing.xs,
   },
-  cardTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.xs,
+  previewMetricItem: {
+    paddingVertical: spacing.sm,
   },
-  compactRow: {
+  groupedCard: {
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+  },
+  listRow: {
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   typeIconTile: {
-    width: 46,
-    height: 46,
+    width: 40,
+    height: 40,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  trailingCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 0,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
 });

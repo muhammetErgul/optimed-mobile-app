@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { WhatsappUnitName } from '@optimed/shared';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Badge, Text } from '@/components/ui';
 import { HOSPITALS } from '@/constants/hospitals';
@@ -25,6 +26,7 @@ interface Props {
 export function WhatsappContactModal({ visible, onClose }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const selectedHospitalCode = useHospitalStore((state) => state.selectedCode);
   const { units, openUnit } = useWhatsappUnits(selectedHospitalCode);
 
@@ -32,7 +34,14 @@ export function WhatsappContactModal({ visible, onClose }: Props) {
     HOSPITALS.find((h) => h.code === selectedHospitalCode)?.name ?? t('common.appName');
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
       <View style={styles.backdrop}>
         <Pressable
           accessibilityRole="button"
@@ -42,7 +51,14 @@ export function WhatsappContactModal({ visible, onClose }: Props) {
         />
 
         <View
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
+            },
+          ]}
         >
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
 
@@ -137,7 +153,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
     gap: spacing.sm,
   },
   handle: {

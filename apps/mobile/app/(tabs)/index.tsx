@@ -18,13 +18,8 @@ import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
-
-  const aboutGradient: readonly [string, string, string] =
-    scheme === 'dark'
-      ? ['#070E36', '#0E1C61', '#15277C']
-      : ['#00106B', '#00158A', '#0D26A8'];
 
   return (
     <Screen showBrandHeader={false} padded={false} safeTop={false}>
@@ -34,7 +29,6 @@ export default function HomeScreen() {
         <UpcomingAppointmentBanner />
         <NewResultBanner />
         <QuickActions />
-        <HomePromoSlider />
 
         <View style={{ gap: spacing.xs }}>
           <View style={styles.sectionHeader}>
@@ -57,6 +51,7 @@ export default function HomeScreen() {
 
         <DoctorsPreviewStrip />
         <HealthFeedPreview />
+        <HomePromoSlider />
         <CampaignStrip />
         <WhatsappContactBanner />
 
@@ -67,7 +62,7 @@ export default function HomeScreen() {
           onPress={() => router.push('/about')}
         >
           <LinearGradient
-            colors={aboutGradient}
+            colors={[colors.heroGradientStart, colors.heroGradientMid, colors.heroGradientEnd]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.aboutCard}
@@ -83,7 +78,7 @@ export default function HomeScreen() {
                 {t('home.aboutCardSub')}
               </Text>
             </View>
-            <View style={[styles.aboutArrow, { backgroundColor: colors.surface }]}>
+            <View style={[styles.aboutArrow, { backgroundColor: colors.surfaceElevated }]}>
               <Ionicons name="arrow-forward" size={18} color={colors.primary} />
             </View>
           </LinearGradient>
@@ -95,8 +90,10 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    padding: spacing.md,
-    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: 0,
+    paddingBottom: spacing.lg,
+    gap: spacing.lg,
   },
   sectionHeader: {
     flexDirection: 'row',

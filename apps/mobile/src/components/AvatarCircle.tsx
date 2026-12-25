@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { radius, useTheme } from '@/theme';
@@ -16,6 +16,11 @@ interface Props {
 export function AvatarCircle({ name, size = 50, variant = 'primary', photoUrl }: Props) {
   const { colors } = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [photoUrl]);
+
   const initials = extractInitials(name);
   const showPhoto = Boolean(photoUrl && !imageFailed);
 

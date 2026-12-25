@@ -10,11 +10,12 @@ import { PressableScale, Text } from '@/components/ui';
 import { formatDoctorDisplayName } from '@/features/appointments/dateSlots';
 import { useAllDoctors, useDepartments } from '@/features/appointments/useAppointments';
 import { useHospitalStore } from '@/store/hospitalStore';
-import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH_TARGET, spacing, useTheme } from '@/theme';
 
-const CARD_WIDTH = 148;
+const ITEM_WIDTH = 104;
+const AVATAR_SIZE = 76;
 
-function PreviewDoctorTile({
+function PreviewDoctorAvatar({
   doctor,
   departmentName,
   onPress,
@@ -30,43 +31,44 @@ function PreviewDoctorTile({
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${display}${departmentName ? `, ${departmentName}` : ''}`}
+      haptic="selection"
       onPress={onPress}
-      containerStyle={styles.cardContainer}
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-        },
-      ]}
+      containerStyle={styles.itemContainer}
+      style={styles.item}
     >
-      <View style={[styles.photoWrap, { backgroundColor: colors.background }]}>
+      <View style={[styles.photoWrap, { backgroundColor: colors.surfaceSubtle }]}>
         {doctor.photoUrl ? (
           <SmartImage
             source={{ uri: doctor.photoUrl }}
-            resizeMode="contain"
+            resizeMode="cover"
             fallbackIcon="person"
             style={styles.photo}
           />
         ) : (
-          <Ionicons name="person" size={38} color={colors.textSecondary} />
+          <Ionicons name="person" size={32} color={colors.textSecondary} />
         )}
       </View>
-      <View style={styles.body}>
-        <Text variant="caption" bold tone="brand" numberOfLines={2}>
-          {display}
+
+      <Text
+        variant="caption"
+        semibold
+        tone="brand"
+        numberOfLines={2}
+        style={styles.doctorName}
+      >
+        {display}
+      </Text>
+
+      {departmentName ? (
+        <Text
+          variant="caption"
+          tone="secondary"
+          numberOfLines={1}
+          style={styles.department}
+        >
+          {departmentName}
         </Text>
-        {departmentName ? (
-          <Text
-            variant="caption"
-            tone="secondary"
-            numberOfLines={1}
-            style={{ fontSize: 10.5, lineHeight: 14 }}
-          >
-            {departmentName}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
     </PressableScale>
   );
 }
@@ -87,7 +89,7 @@ export function DoctorsPreviewStrip() {
     return map;
   }, [departmentsQuery.data?.items]);
 
-  const items = (doctorsQuery.data?.items ?? []).slice(0, 8);
+  const items = (doctorsQuery.data?.items ?? []).slice(0, 6);
   if (items.length === 0) return null;
 
   return (
@@ -108,9 +110,9 @@ export function DoctorsPreviewStrip() {
         </Pressable>
       </View>
 
-      <HorizontalCarousel snapInterval={CARD_WIDTH + spacing.sm}>
+      <HorizontalCarousel snapInterval={ITEM_WIDTH + spacing.sm} gap={spacing.sm}>
         {items.map((doc) => (
-          <PreviewDoctorTile
+          <PreviewDoctorAvatar
             key={doc.id}
             doctor={doc}
             departmentName={deptById.get(doc.departmentId) ?? ''}
@@ -142,26 +144,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
-  card: {
-    width: '100%',
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    overflow: 'hidden',
+  itemContainer: {
+    width: ITEM_WIDTH,
   },
-  cardContainer: { width: CARD_WIDTH },
-  photoWrap: {
-    height: 140,
+  item: {
     width: '100%',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    gap: 5,
+  },
+  photoWrap: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
   photo: {
     width: '100%',
     height: '100%',
   },
-  body: {
-    padding: spacing.sm,
-    gap: 2,
+  doctorName: {
+    fontSize: 12,
+    lineHeight: 15.5,
+    textAlign: 'center',
+  },
+  department: {
+    fontSize: 10.5,
+    lineHeight: 13.5,
+    textAlign: 'center',
   },
 });

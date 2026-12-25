@@ -1,51 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { PressableScale, Text } from '@/components/ui';
+import { Card, PressableScale, Text } from '@/components/ui';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
-const ICON_SIZE = 17;
-const BADGE_SIZE = 34;
-
-interface QuickTileProps {
+interface SecondaryActionProps {
   title: string;
   icon: keyof typeof Ionicons.glyphMap;
   iconBg: string;
   iconColor: string;
-  hint?: string;
   onPress: () => void;
 }
 
-function QuickTile({ title, icon, iconBg, iconColor, hint, onPress }: QuickTileProps) {
-  const { colors } = useTheme();
+function SecondaryAction({ title, icon, iconBg, iconColor, onPress }: SecondaryActionProps) {
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint={hint}
+      haptic="selection"
       onPress={onPress}
-      containerStyle={styles.tileContainer}
-      style={[
-        styles.tile,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          shadowColor: colors.primaryDark,
-        },
-      ]}
+      containerStyle={styles.stripItemContainer}
+      style={styles.stripItem}
     >
-      <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
-        <Ionicons name={icon} size={ICON_SIZE} color={iconColor} />
+      <View style={[styles.stripIconCircle, { backgroundColor: iconBg }]}>
+        <Ionicons name={icon} size={20} color={iconColor} />
       </View>
       <Text
         variant="caption"
-        bold
+        semibold
         tone="brand"
+        numberOfLines={2}
         adjustsFontSizeToFit
         minimumFontScale={0.82}
-        style={{ flex: 1, fontSize: 12.5, lineHeight: 16, letterSpacing: -0.2 }}
-        numberOfLines={2}
+        style={styles.stripLabel}
       >
         {title}
       </Text>
@@ -64,95 +53,184 @@ export function QuickActions() {
         {t('home.quickActionsHeading')}
       </Text>
 
-      <View style={styles.row}>
-        <QuickTile
-          title={t('home.quickAppointment')}
-          icon="calendar"
-          iconBg={colors.accentLight}
-          iconColor={colors.accent}
-          hint={t('home.quickAppointmentHint')}
+      {/* Tier 1: Two prominent asymmetric-feel primary actions */}
+      <View style={styles.primaryRow}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={t('home.quickAppointment')}
+          accessibilityHint={t('home.quickAppointmentHint')}
+          haptic="light"
           onPress={() => router.push('/appointments/new')}
-        />
-        <QuickTile
-          title={t('home.quickResults')}
-          icon="clipboard-outline"
-          iconBg={colors.infoLight}
-          iconColor={colors.primary}
-          hint={t('home.quickResultsHint')}
+          containerStyle={styles.primaryContainer}
+        >
+          <LinearGradient
+            colors={[colors.heroGradientStart, colors.heroGradientEnd]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.primaryCard, styles.primaryShadow, { shadowColor: colors.heroGradientStart }]}
+          >
+            <View style={[styles.primaryIconBadge, { backgroundColor: colors.accent }]}>
+              <Ionicons name="calendar" size={20} color={colors.textOnAccent} />
+            </View>
+            <View style={styles.primaryCopy}>
+              <Text bold style={styles.primaryTitle} numberOfLines={1}>
+                {t('home.quickAppointment')}
+              </Text>
+              <Text
+                variant="caption"
+                style={{ color: colors.textOnHeaderMuted, fontSize: 11.5, lineHeight: 15 }}
+                numberOfLines={1}
+              >
+                {t('home.quickAppointmentSub')}
+              </Text>
+            </View>
+          </LinearGradient>
+        </PressableScale>
+
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={t('home.quickResults')}
+          accessibilityHint={t('home.quickResultsHint')}
+          haptic="light"
           onPress={() => router.navigate('/results')}
-        />
+          containerStyle={styles.primaryContainer}
+        >
+          <Card variant="layered" style={styles.secondaryHeroCard}>
+            <View style={[styles.primaryIconBadge, { backgroundColor: colors.infoLight }]}>
+              <Ionicons name="clipboard-outline" size={20} color={colors.info} />
+            </View>
+            <View style={styles.primaryCopy}>
+              <Text bold tone="brand" style={styles.secondaryTitle} numberOfLines={1}>
+                {t('home.quickResults')}
+              </Text>
+              <Text
+                variant="caption"
+                tone="secondary"
+                style={{ fontSize: 11.5, lineHeight: 15 }}
+                numberOfLines={1}
+              >
+                {t('home.quickResultsSub')}
+              </Text>
+            </View>
+          </Card>
+        </PressableScale>
       </View>
 
-      <View style={styles.row}>
-        <QuickTile
+      {/* Tier 2: Single borderless tonal strip for 4 secondary shortcuts */}
+      <Card variant="tonal" style={styles.strip}>
+        <SecondaryAction
           title={t('home.quickHospitals')}
           icon="business-outline"
           iconBg={colors.infoLight}
           iconColor={colors.info}
           onPress={() => router.push('/hospitals')}
         />
-        <QuickTile
+        <SecondaryAction
           title={t('home.quickPrescriptions')}
           icon="medkit-outline"
           iconBg={colors.primaryLight}
           iconColor={colors.primary}
           onPress={() => router.navigate('/results')}
         />
-      </View>
-
-      <View style={styles.row}>
-        <QuickTile
+        <SecondaryAction
           title={t('home.quickCalorie')}
           icon="restaurant-outline"
           iconBg={colors.accentLight}
           iconColor={colors.accent}
           onPress={() => router.push('/ai/calorie')}
         />
-        <QuickTile
+        <SecondaryAction
           title={t('home.quickRecommendations')}
           icon="bulb-outline"
-          iconBg={colors.primaryLight}
-          iconColor={colors.primary}
+          iconBg={colors.successLight}
+          iconColor={colors.success}
           onPress={() => router.push('/ai/recommendations')}
         />
-      </View>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  primaryRow: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  tileContainer: {
+  primaryContainer: {
     flex: 1,
   },
-  tile: {
-    flex: 1,
-    minHeight: Math.max(70, MIN_TOUCH_TARGET),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 3,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm + 4,
+  primaryCard: {
+    minHeight: 108,
     borderRadius: radius.xl,
-    borderWidth: 1,
+    padding: spacing.md,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  primaryShadow: {
     ...Platform.select({
       ios: {
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.22,
+        shadowRadius: 16,
       },
-      android: { elevation: 1 },
+      android: { elevation: 4 },
+      web: { boxShadow: '0px 10px 24px rgba(0, 14, 92, 0.20)' },
       default: {},
     }),
   },
-  iconBadge: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    borderRadius: radius.md,
+  secondaryHeroCard: {
+    minHeight: 108,
+    padding: spacing.md,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  primaryIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md + 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  primaryCopy: {
+    gap: 2,
+  },
+  primaryTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  secondaryTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm + 4,
+    paddingHorizontal: spacing.xs + 2,
+    gap: 2,
+  },
+  stripItemContainer: {
+    flex: 1,
+  },
+  stripItem: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  stripIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stripLabel: {
+    fontSize: 10.5,
+    lineHeight: 13.5,
+    textAlign: 'center',
+    letterSpacing: -0.2,
   },
 });

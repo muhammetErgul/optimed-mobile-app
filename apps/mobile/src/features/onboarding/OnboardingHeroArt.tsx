@@ -1,436 +1,327 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from 'react-native-svg';
-import { Text } from '@/components/ui';
-import { HOSPITAL_IMAGES } from '@/constants/hospitalImages';
-import { radius, spacing, useTheme } from '@/theme';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { easings, motion, useTheme } from '@/theme';
 
+interface EditorialPalette {
+  navy: string;
+  deep: string;
+  paper: string;
+  coral: string;
+  sky: string;
+  sage: string;
+  groundLine: string;
+}
+
+function useEditorialPalette(): EditorialPalette {
+  const { scheme } = useTheme();
+  if (scheme === 'dark') {
+    return {
+      navy: '#93B4FF',
+      deep: '#1A2B66',
+      paper: '#131C38',
+      coral: '#FF6B26',
+      sky: '#38BDF8',
+      sage: '#34D399',
+      groundLine: 'rgba(147, 180, 255, 0.28)',
+    };
+  }
+  return {
+    navy: '#00158A',
+    deep: '#E3E9F7',
+    paper: '#FFFFFF',
+    coral: '#FE5100',
+    sky: '#0284C7',
+    sage: '#15803D',
+    groundLine: 'rgba(0, 21, 138, 0.25)',
+  };
+}
+
+function EditorialFloatStage({
+  accessibilityLabel,
+  children,
+}: {
+  accessibilityLabel: string;
+  children: ReactNode;
+}) {
+  const reducedMotion = useReducedMotion();
+  const phase = useSharedValue(0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      cancelAnimation(phase);
+      phase.value = 0;
+      return;
+    }
+    phase.value = withRepeat(
+      withTiming(1, {
+        duration: motion.floatCycleMs / 2,
+        easing: easings.float,
+      }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(phase);
+  }, [phase, reducedMotion]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    if (reducedMotion) return { transform: [{ translateY: 0 }] };
+    return { transform: [{ translateY: -4 + phase.value * 8 }] };
+  }, [reducedMotion]);
+
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={styles.stage}>
+      <Animated.View style={[styles.svgFrame, animatedStyle]}>{children}</Animated.View>
+    </View>
+  );
+}
+
+/** Slide 1: Architectural clinic arch, tactile matte calendar block, and warm confirmation seal. */
 export function SlideVisualAppointment() {
-  const { colors } = useTheme();
+  const p = useEditorialPalette();
 
   return (
-    <View style={styles.stage}>
-      <View style={styles.photoCard}>
-        <Image
-          source={HOSPITAL_IMAGES.cerkezkoy}
-          resizeMode="cover"
-          accessibilityRole="image"
-          accessibilityLabel="Optimed Çerkezköy Hastanesi"
-          style={styles.heroPhoto}
+    <EditorialFloatStage accessibilityLabel="Optimed online randevu ve klinik takvim illüstrasyonu">
+      <Svg width="100%" height="100%" viewBox="0 0 300 220" fill="none">
+        {/* Soft architectural clinic arch */}
+        <Path
+          d="M62 188V106C62 56 101 20 150 20C199 20 238 56 238 106V188H62Z"
+          fill={p.deep}
         />
-        <View style={styles.photoScrim} />
-      </View>
+        <Path
+          d="M80 188V110C80 68 111 38 150 38C189 38 220 68 220 110V188H80Z"
+          fill={p.paper}
+          stroke={p.navy}
+          strokeWidth={1.6}
+          strokeOpacity={0.18}
+        />
 
-      <View
-        style={[
-          styles.topBadge,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
-        <Text variant="caption" bold tone="brand" style={styles.badgeText}>
-          7/24 · 3 Şube
-        </Text>
-      </View>
+        {/* Delicate floating dots */}
+        <Circle cx="46" cy="86" r="6" fill={p.coral} fillOpacity={0.2} />
+        <Circle cx="256" cy="64" r="9" fill={p.sky} fillOpacity={0.18} />
 
-      <View
-        style={[
-          styles.floatingAppointment,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.calTile, { backgroundColor: colors.accent }]}>
-          <Ionicons name="calendar" size={18} color={colors.textOnAccent} />
-        </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <View style={[styles.previewLineStrong, { backgroundColor: colors.primaryLight }]} />
-          <View style={[styles.previewLineSoft, { backgroundColor: colors.border }]} />
-        </View>
-        <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-      </View>
-    </View>
+        {/* Matte calendar card */}
+        <G>
+          <Rect
+            x="104"
+            y="72"
+            width="92"
+            height="86"
+            rx="16"
+            fill={p.paper}
+            stroke={p.navy}
+            strokeWidth={2}
+          />
+          <Line x1="104" y1="96" x2="196" y2="96" stroke={p.navy} strokeWidth={1.8} />
+          {/* Calendar rings */}
+          <Circle cx="126" cy="68" r="4.5" fill={p.navy} />
+          <Circle cx="174" cy="68" r="4.5" fill={p.navy} />
+
+          {/* Calm date grid tiles */}
+          <Rect x="118" y="109" width="17" height="13" rx="4" fill={p.deep} />
+          <Rect x="141" y="109" width="17" height="13" rx="4" fill={p.coral} fillOpacity={0.28} />
+          <Rect x="164" y="109" width="17" height="13" rx="4" fill={p.deep} />
+
+          <Rect x="118" y="129" width="17" height="13" rx="4" fill={p.deep} />
+          <Rect x="141" y="129" width="17" height="13" rx="4" fill={p.deep} />
+          <Rect x="164" y="129" width="17" height="13" rx="4" fill={p.sage} fillOpacity={0.32} />
+        </G>
+
+        {/* Warm confirmation badge */}
+        <Circle cx="204" cy="156" r="22" fill={p.coral} />
+        <Path
+          d="M195 156L201.5 162.5L214 149"
+          stroke="#FFFFFF"
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Quiet baseline */}
+        <Line
+          x1="36"
+          y1="188"
+          x2="264"
+          y2="188"
+          stroke={p.groundLine}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </EditorialFloatStage>
   );
 }
 
+/** Slide 2: Layered matte diagnostic report, serene trend line, and reference balance bar. */
 export function SlideVisualResults() {
-  const { colors } = useTheme();
+  const p = useEditorialPalette();
 
   return (
-    <View style={styles.stage}>
-      <View
-        style={[
-          styles.backCard,
-          { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.22)' },
-        ]}
-      />
+    <EditorialFloatStage accessibilityLabel="Optimed tahlil sonuçları ve anlaşılır grafik illüstrasyonu">
+      <Svg width="100%" height="100%" viewBox="0 0 300 220" fill="none">
+        {/* Background paper folio */}
+        <Rect x="54" y="38" width="192" height="142" rx="24" fill={p.deep} />
 
-      <View
-        style={[
-          styles.chartCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.chartHeader}>
-          <View style={[styles.miniIconCircle, { backgroundColor: colors.primaryLight }]}>
-            <Ionicons name="flask" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <View style={[styles.previewLineStrong, { backgroundColor: colors.primaryLight, width: '58%' }]} />
-            <View style={[styles.previewLineSoft, { backgroundColor: colors.border, width: '40%' }]} />
-          </View>
-          <View style={[styles.statusPill, { backgroundColor: colors.successLight }]}>
-            <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-            <Text variant="caption" bold style={{ color: colors.success, fontSize: 10, lineHeight: 12 }}>
-              Normal
-            </Text>
-          </View>
-        </View>
+        {/* Accent soft circles */}
+        <Circle cx="44" cy="64" r="11" fill={p.coral} fillOpacity={0.18} />
+        <Circle cx="260" cy="152" r="14" fill={p.sky} fillOpacity={0.16} />
 
-        <View style={styles.svgWrap}>
-          <Svg width="100%" height={104} viewBox="0 0 260 104">
-            <Defs>
-              <SvgLinearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor={colors.info} stopOpacity="0.28" />
-                <Stop offset="100%" stopColor={colors.info} stopOpacity="0.02" />
-              </SvgLinearGradient>
-            </Defs>
-            <Path
-              d="M12 74 C 52 72, 68 46, 108 50 C 148 54, 168 24, 208 30 C 228 33, 240 22, 248 20 L 248 96 L 12 96 Z"
-              fill="url(#trendFill)"
-            />
-            <Path
-              d="M12 74 C 52 72, 68 46, 108 50 C 148 54, 168 24, 208 30 C 228 33, 240 22, 248 20"
-              fill="none"
-              stroke={colors.primary}
-              strokeWidth={3.5}
-              strokeLinecap="round"
-            />
-            <Circle cx={108} cy={50} r={5} fill={colors.surface} stroke={colors.primary} strokeWidth={2.5} />
-            <Circle cx={208} cy={30} r={5} fill={colors.surface} stroke={colors.primary} strokeWidth={2.5} />
-            <Circle cx={248} cy={20} r={6} fill={colors.accent} stroke={colors.surface} strokeWidth={2.5} />
-          </Svg>
-        </View>
+        {/* Primary report card */}
+        <Rect
+          x="72"
+          y="54"
+          width="156"
+          height="110"
+          rx="18"
+          fill={p.paper}
+          stroke={p.navy}
+          strokeWidth={1.8}
+        />
 
-        <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
-          <View style={[styles.rangeBand, { backgroundColor: colors.infoLight }]} />
-          <View style={[styles.rangeDot, { backgroundColor: colors.primary }]} />
-        </View>
-      </View>
+        {/* Header abstract lines */}
+        <Circle cx="94" cy="76" r="5" fill={p.sage} />
+        <Line
+          x1="106"
+          y1="76"
+          x2="162"
+          y2="76"
+          stroke={p.navy}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeOpacity={0.28}
+        />
 
-      <View
-        style={[
-          styles.aiFloatChip,
-          { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.4)' },
-        ]}
-      >
-        <Ionicons name="sparkles" size={14} color={colors.textOnAccent} />
-        <Text variant="caption" bold style={{ color: colors.textOnAccent, fontSize: 11, lineHeight: 13 }}>
-          AI Özet
-        </Text>
-      </View>
+        {/* Serene upward trend curve */}
+        <Path
+          d="M90 120 C112 118, 122 94, 144 96 C166 98, 174 78, 196 80 C206 81, 210 73, 214 69"
+          stroke={p.sky}
+          strokeWidth={3.4}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Circle cx="144" cy="96" r="4" fill={p.paper} stroke={p.navy} strokeWidth={2.2} />
+        <Circle cx="214" cy="69" r="6.5" fill={p.coral} stroke={p.paper} strokeWidth={2.6} />
 
-      <View
-        style={[
-          styles.pdfFloatChip,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Ionicons name="document-text-outline" size={15} color={colors.info} />
-        <Text variant="caption" bold tone="brand" style={{ fontSize: 11, lineHeight: 13 }}>
-          PDF
-        </Text>
-      </View>
-    </View>
+        {/* Reference balance track */}
+        <Rect x="90" y="136" width="120" height="8" rx="4" fill={p.deep} />
+        <Rect x="114" y="136" width="58" height="8" rx="4" fill={p.sage} fillOpacity={0.45} />
+        <Circle cx="164" cy="140" r="5.5" fill={p.navy} stroke={p.paper} strokeWidth={2} />
+
+        {/* Quiet baseline */}
+        <Line
+          x1="40"
+          y1="190"
+          x2="260"
+          y2="190"
+          stroke={p.groundLine}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </EditorialFloatStage>
   );
 }
 
+/** Slide 3: Warm supportive family care circle with gentle human figures and heart emblem. */
 export function SlideVisualTracking() {
-  const { colors } = useTheme();
+  const p = useEditorialPalette();
 
   return (
-    <View style={styles.stage}>
-      <View
-        style={[
-          styles.backCard,
-          { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.22)' },
-        ]}
-      />
+    <EditorialFloatStage accessibilityLabel="Optimed aile sağlığı, ilaç takibi ve e-Muayene illüstrasyonu">
+      <Svg width="100%" height="100%" viewBox="0 0 300 220" fill="none">
+        {/* Protective care halo */}
+        <Circle cx="150" cy="112" r="78" fill={p.deep} />
+        <Circle
+          cx="150"
+          cy="112"
+          r="60"
+          fill="none"
+          stroke={p.navy}
+          strokeWidth={1.5}
+          strokeDasharray="4 6"
+          strokeOpacity={0.38}
+        />
 
-      <View
-        style={[
-          styles.trackingCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.heartBadge, { backgroundColor: colors.accentLight }]}>
-          <Ionicons name="heart" size={26} color={colors.accent} />
-        </View>
+        {/* Delicate floating care dots */}
+        <Circle cx="62" cy="70" r="6" fill={p.sky} fillOpacity={0.28} />
+        <Circle cx="242" cy="82" r="7" fill={p.coral} fillOpacity={0.2} />
 
-        <View style={styles.pulseWrap}>
-          <Svg width="100%" height={44} viewBox="0 0 240 44">
-            <Path
-              d="M6 24 L56 24 L72 10 L88 36 L104 6 L120 30 L134 24 L182 24 L194 14 L206 30 L218 24 L234 24"
-              fill="none"
-              stroke={colors.accent}
-              strokeWidth={3}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </View>
+        {/* Supportive human figures */}
+        <G>
+          {/* Left figure (navy) */}
+          <Circle cx="125" cy="96" r="16" fill={p.navy} />
+          <Path
+            d="M96 154 C96 131, 108 118, 125 118 C142 118, 154 131, 154 154"
+            fill={p.navy}
+          />
+          {/* Right figure (warm coral) */}
+          <Circle cx="176" cy="102" r="14" fill={p.coral} />
+          <Path
+            d="M150 154 C150 134, 161 122, 176 122 C191 122, 202 134, 202 154"
+            fill={p.coral}
+          />
+          {/* Subtle inner light overlap arc */}
+          <Path
+            d="M152 154 C152 140, 158 130, 166 125"
+            stroke={p.paper}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeOpacity={0.45}
+          />
+        </G>
 
-        <View style={styles.chipCluster}>
-          <View style={[styles.featureChip, { backgroundColor: colors.primaryLight }]}>
-            <Ionicons name="medkit" size={15} color={colors.primary} />
-            <Text variant="caption" bold tone="brand" style={styles.chipText}>
-              İlaç
-            </Text>
-          </View>
-          <View style={[styles.featureChip, { backgroundColor: colors.successLight }]}>
-            <Ionicons name="videocam" size={15} color={colors.success} />
-            <Text variant="caption" bold style={[styles.chipText, { color: colors.success }]}>
-              e-Muayene
-            </Text>
-          </View>
-          <View style={[styles.featureChip, { backgroundColor: colors.infoLight }]}>
-            <Ionicons name="people" size={15} color={colors.info} />
-            <Text variant="caption" bold style={[styles.chipText, { color: colors.info }]}>
-              Aile
-            </Text>
-          </View>
-        </View>
-      </View>
+        {/* Warm heart emblem above */}
+        <Path
+          d="M138 62 C138 54, 147 52, 150 57 C153 52, 162 54, 162 62 C162 70, 150 78, 150 78 C150 78, 138 70, 138 62 Z"
+          fill={p.coral}
+          fillOpacity={0.92}
+        />
 
-      <View
-        style={[
-          styles.reminderFloat,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.miniIconCircle, { backgroundColor: colors.infoLight, width: 32, height: 32 }]}>
-          <Ionicons name="notifications" size={16} color={colors.info} />
-        </View>
-        <View style={{ gap: 2 }}>
-          <View style={[styles.previewLineStrong, { backgroundColor: colors.primaryLight, width: 68 }]} />
-          <View style={[styles.previewLineSoft, { backgroundColor: colors.border, width: 46 }]} />
-        </View>
-      </View>
-    </View>
+        {/* Quiet baseline */}
+        <Line
+          x1="60"
+          y1="154"
+          x2="240"
+          y2="154"
+          stroke={p.navy}
+          strokeWidth={1.8}
+          strokeOpacity={0.32}
+          strokeLinecap="round"
+        />
+        <Line
+          x1="88"
+          y1="192"
+          x2="212"
+          y2="192"
+          stroke={p.groundLine}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </EditorialFloatStage>
   );
 }
 
 const styles = StyleSheet.create({
   stage: {
     width: '100%',
-    height: 280,
+    height: 248,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
   },
-  photoCard: {
-    width: '92%',
-    height: 224,
-    borderRadius: 24,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.28)',
-    position: 'relative',
-  },
-  heroPhoto: {
+  svgFrame: {
     width: '100%',
-    height: '100%',
-  },
-  photoScrim: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 76,
-    backgroundColor: 'rgba(0, 16, 107, 0.34)',
-  },
-  topBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  badgeText: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  floatingAppointment: {
-    position: 'absolute',
-    bottom: 6,
-    left: 6,
-    width: 214,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-  },
-  calTile: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+    maxWidth: 320,
+    height: 228,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  previewLineStrong: {
-    height: 8,
-    borderRadius: 4,
-    width: '78%',
-  },
-  previewLineSoft: {
-    height: 6,
-    borderRadius: 3,
-    width: '54%',
-  },
-  backCard: {
-    position: 'absolute',
-    width: '82%',
-    height: 204,
-    borderRadius: 24,
-    borderWidth: 1,
-    transform: [{ rotate: '-4deg' }, { translateY: -8 }],
-  },
-  chartCard: {
-    width: '88%',
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  chartHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  miniIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
-  svgWrap: {
-    width: '100%',
-    height: 104,
-  },
-  rangeTrack: {
-    height: 8,
-    borderRadius: radius.pill,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  rangeBand: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '20%',
-    width: '56%',
-    borderRadius: radius.pill,
-  },
-  rangeDot: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '62%',
-    width: 8,
-    borderRadius: 4,
-  },
-  aiFloatChip: {
-    position: 'absolute',
-    top: 14,
-    right: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  pdfFloatChip: {
-    position: 'absolute',
-    bottom: 14,
-    left: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  trackingCard: {
-    width: '88%',
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: spacing.md,
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-  },
-  heartBadge: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pulseWrap: {
-    width: '100%',
-    height: 44,
-  },
-  chipCluster: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.xs + 2,
-  },
-  featureChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-  },
-  chipText: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  reminderFloat: {
-    position: 'absolute',
-    top: 14,
-    left: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.lg,
-    borderWidth: 1,
   },
 });

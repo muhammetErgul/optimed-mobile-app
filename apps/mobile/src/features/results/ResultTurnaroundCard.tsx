@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Card, Text } from '@/components/ui';
+import { Text } from '@/components/ui';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 export function ResultTurnaroundCard() {
@@ -38,75 +39,77 @@ export function ResultTurnaroundCard() {
   ];
 
   return (
-    <Card>
+    <View style={[styles.strip, { backgroundColor: colors.surfaceSubtle }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('results.turnaroundTitle')}
         accessibilityState={{ expanded }}
-        onPress={() => setExpanded((prev) => !prev)}
+        onPress={() => {
+          triggerSelectionHaptic();
+          setExpanded((prev) => !prev);
+        }}
         style={styles.headerHit}
       >
-        <View style={[styles.iconTile, { backgroundColor: colors.infoLight }]}>
-          <Ionicons name="time-outline" size={20} color={colors.info} />
+        <View style={[styles.iconCircle, { backgroundColor: colors.infoLight }]}>
+          <Ionicons name="time-outline" size={16} color={colors.info} />
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text bold tone="brand">
-            {t('results.turnaroundTitle')}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t('results.turnaroundSubtitle')}
-          </Text>
-        </View>
+        <Text variant="caption" semibold tone="brand" style={{ flex: 1 }} numberOfLines={1}>
+          {t('results.turnaroundTitle')}
+        </Text>
         <View style={styles.toggleChip}>
-          <Text variant="caption" bold style={{ color: colors.info }}>
+          <Text variant="caption" semibold style={{ color: colors.info }}>
             {expanded ? t('results.turnaroundToggleHide') : t('results.turnaroundToggleShow')}
           </Text>
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.info} />
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.info} />
         </View>
       </Pressable>
 
       {expanded ? (
-        <View style={[styles.detailsBox, { borderTopColor: colors.border }]}>
+        <View style={[styles.detailsBox, { borderTopColor: colors.hairline }]}>
+          <Text variant="caption" tone="secondary">
+            {t('results.turnaroundSubtitle')}
+          </Text>
+
           {rows.map((row) => (
             <View key={row.label} style={styles.rowItem}>
-              <Ionicons name={row.icon} size={17} color={colors.info} />
+              <Ionicons name={row.icon} size={16} color={colors.info} />
               <Text variant="caption" style={{ flex: 1 }}>
                 {row.label}
               </Text>
-              <Text variant="caption" bold tone="brand">
+              <Text variant="caption" semibold tone="brand">
                 {row.value}
               </Text>
             </View>
           ))}
 
-          <View
-            style={[
-              styles.disclaimerBox,
-              { backgroundColor: colors.background, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons name="notifications-outline" size={16} color={colors.accent} />
+          <View style={[styles.disclaimerBox, { backgroundColor: colors.surface }]}>
+            <Ionicons name="notifications-outline" size={15} color={colors.accent} />
             <Text variant="caption" tone="secondary" style={{ flex: 1 }}>
               {t('results.turnaroundDisclaimer')}
             </Text>
           </View>
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  strip: {
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs,
+  },
   headerHit: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  iconTile: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
+  iconCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -118,12 +121,13 @@ const styles = StyleSheet.create({
   detailsBox: {
     borderTopWidth: 1,
     paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
     gap: spacing.sm,
   },
   rowItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
   },
   disclaimerBox: {
     flexDirection: 'row',
@@ -131,7 +135,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
     marginTop: 2,
   },
 });

@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { AppointmentSlot, DepartmentItem, DoctorItem, HospitalItem } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
 import { PageTopBar } from '@/components/PageTopBar';
 import { QueryState } from '@/components/QueryState';
-import { Card, Input, PressableScale, Text } from '@/components/ui';
+import { Card, Input, Text } from '@/components/ui';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { useHospitalStore } from '@/store/hospitalStore';
-import { MIN_TOUCH_TARGET, motion, radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH_TARGET, easings, motion, radius, spacing, springs, useTheme } from '@/theme';
 import { BookingStepper, type WizardStageIndex } from './BookingStepper';
 import { ConfirmBookingStep } from './ConfirmBookingStep';
 import { SlotPickerStep } from './SlotPickerStep';
@@ -19,6 +26,14 @@ import { useDepartments, useDoctors, useHospitals } from './useAppointments';
 
 type Step = 'hospital' | 'department' | 'doctor' | 'slot' | 'confirm';
 
+const STEP_ORDER: Record<Step, number> = {
+  hospital: 0,
+  department: 1,
+  doctor: 2,
+  slot: 3,
+  confirm: 4,
+};
+
 export interface AppointmentPrefill {
   hospitalId: string;
   departmentId: string;
@@ -26,12 +41,13 @@ export interface AppointmentPrefill {
   date: string;
 }
 
-function OptionRow({
+function GroupedOptionRow({
   title,
   subtitle,
   avatarName,
   avatarPhotoUrl,
   leadingIcon,
+  showDivider,
   onPress,
 }: {
   title: string;
@@ -39,20 +55,22 @@ function OptionRow({
   avatarName?: string;
   avatarPhotoUrl?: string | null;
   leadingIcon?: keyof typeof Ionicons.glyphMap;
+  showDivider: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
   return (
-    <PressableScale
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      onPress={onPress}
-      style={[
+      onPress={() => {
+        triggerSelectionHaptic();
+        onPress();
+      }}
+      style={({ pressed }) => [
         styles.row,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-        },
+        showDivider ? { borderBottomWidth: 1, borderBottomColor: colors.hairline } : null,
+        pressed ? { backgroundColor: colors.surfaceSelected } : null,
       ]}
     >
       {avatarName ? (
@@ -64,7 +82,7 @@ function OptionRow({
       ) : null}
 
       <View style={{ flex: 1, gap: 2 }}>
-        <Text bold tone="brand">
+        <Text semibold tone="brand">
           {title}
         </Text>
         {subtitle ? (
@@ -75,7 +93,7 @@ function OptionRow({
       </View>
 
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-    </PressableScale>
+    </Pressable>
   );
 }
 
@@ -103,34 +121,32 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
     prefill ? 'hospital' : 'done',
   );
 
-  const stepFade = useRef(new Animated.Value(1)).current;
-  const stepLift = useRef(new Animated.Value(0)).current;
+  const prevStepRef = useRef<Step>(step);
+  const stepFade = useSharedValue(1);
+  const stepX = useSharedValue(0);
 
   useEffect(() => {
+    const prevOrder = STEP_ORDER[prevStepRef.current];
+    const nextOrder = STEP_ORDER[step];
+    const direction = nextOrder >= prevOrder ? 1 : -1;
+    prevStepRef.current = step;
+
     if (reducedMotion) {
-      stepFade.setValue(1);
-      stepLift.setValue(0);
-      return undefined;
+      stepFade.value = 1;
+      stepX.value = 0;
+      return;
     }
-    stepFade.setValue(0);
-    stepLift.setValue(10);
-    const anim = Animated.parallel([
-      Animated.timing(stepFade, {
-        toValue: 1,
-        duration: motion.step,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(stepLift, {
-        toValue: 0,
-        duration: motion.step,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]);
-    anim.start();
-    return () => anim.stop();
-  }, [reducedMotion, step, stepFade, stepLift]);
+
+    stepFade.value = 0;
+    stepX.value = direction * 24;
+    stepFade.value = withTiming(1, { duration: motion.step, easing: easings.standard });
+    stepX.value = withSpring(0, springs.gentle);
+  }, [reducedMotion, step, stepFade, stepX]);
+
+  const stepAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: stepFade.value,
+    transform: [{ translateX: stepX.value }],
+  }));
 
   const hospitalsQuery = useHospitals();
   const departmentsQuery = useDepartments(hospital?.id ?? null);
@@ -226,14 +242,15 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
     confirm: t('appointments.stepConfirm'),
   };
 
+  const hospitalItems = hospitalsQuery.data?.items ?? [];
+  const doctorItems = doctorsQuery.data?.items ?? [];
+
   return (
     <View style={{ gap: spacing.md }}>
       <PageTopBar title={t('appointments.wizardTitle')} onBack={goBack} />
       <BookingStepper activeStage={activeStage} />
 
-      <Animated.View
-        style={{ gap: spacing.md, opacity: stepFade, transform: [{ translateY: stepLift }] }}
-      >
+      <Animated.View style={[{ gap: spacing.md }, stepAnimatedStyle]}>
         {step !== 'slot' ? (
           <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
             {stepHeading[step]}
@@ -245,26 +262,29 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
             isLoading={hospitalsQuery.isLoading}
             isError={hospitalsQuery.isError}
             error={hospitalsQuery.error}
-            isEmpty={(hospitalsQuery.data?.items.length ?? 0) === 0}
+            isEmpty={hospitalItems.length === 0}
             onRetry={() => void hospitalsQuery.refetch()}
             emptyTitle={t('state.errorTitle')}
           >
-            {hospitalsQuery.data?.items.map((item) => (
-              <OptionRow
-                key={item.id}
-                title={item.name}
-                subtitle={`${item.district ?? ''} / ${item.city}`.replace(/^ \/ /, '')}
-                leadingIcon="business-outline"
-                onPress={() => {
-                  selectGlobalHospital(item.code, item.id);
-                  setHospital(item);
-                  setDepartment(null);
-                  setDoctor(null);
-                  setSlot(null);
-                  setStep('department');
-                }}
-              />
-            ))}
+            <Card variant="layered" style={styles.groupedCard}>
+              {hospitalItems.map((item, idx) => (
+                <GroupedOptionRow
+                  key={item.id}
+                  title={item.name}
+                  subtitle={`${item.district ?? ''} / ${item.city}`.replace(/^ \/ /, '')}
+                  leadingIcon="business-outline"
+                  showDivider={idx < hospitalItems.length - 1}
+                  onPress={() => {
+                    selectGlobalHospital(item.code, item.id);
+                    setHospital(item);
+                    setDepartment(null);
+                    setDoctor(null);
+                    setSlot(null);
+                    setStep('department');
+                  }}
+                />
+              ))}
+            </Card>
           </QueryState>
         ) : null}
 
@@ -277,20 +297,18 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
             onRetry={() => void departmentsQuery.refetch()}
             emptyTitle={t('appointments.noDepartments')}
           >
-            <View
-              style={[
-                styles.hospitalChipBar,
-                { backgroundColor: colors.surfaceSelected, borderColor: colors.border },
-              ]}
-            >
+            <View style={[styles.hospitalChipBar, { backgroundColor: colors.surfaceSelected }]}>
               <Ionicons name="business-outline" size={16} color={colors.primary} />
-              <Text variant="caption" bold tone="brand" numberOfLines={1} style={{ flex: 1 }}>
+              <Text variant="caption" semibold tone="brand" numberOfLines={1} style={{ flex: 1 }}>
                 {`${t('appointments.selectedHospitalLabel')}: ${hospital.name}`}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('appointments.changeHospitalButton')}
-                onPress={() => setStep('hospital')}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setStep('hospital');
+                }}
                 style={styles.changeHit}
               >
                 <Text variant="caption" bold style={{ color: colors.info }}>
@@ -325,13 +343,14 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
                 >
                   {group.letter}
                 </Text>
-                <Card variant="flat" style={styles.deptGroupCard}>
+                <Card variant="tonal" style={styles.groupedCard}>
                   {group.items.map((item, idx) => (
                     <Pressable
                       key={item.id}
                       accessibilityRole="button"
                       accessibilityLabel={item.name}
                       onPress={() => {
+                        triggerSelectionHaptic();
                         setDepartment(item);
                         setDoctor(null);
                         setSlot(null);
@@ -340,7 +359,7 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
                       style={({ pressed }) => [
                         styles.deptRow,
                         idx < group.items.length - 1
-                          ? { borderBottomWidth: 1, borderBottomColor: colors.border }
+                          ? { borderBottomWidth: 1, borderBottomColor: colors.hairline }
                           : null,
                         pressed ? { backgroundColor: colors.surfaceSelected } : null,
                       ]}
@@ -362,27 +381,30 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
             isLoading={doctorsQuery.isLoading}
             isError={doctorsQuery.isError}
             error={doctorsQuery.error}
-            isEmpty={(doctorsQuery.data?.items.length ?? 0) === 0}
+            isEmpty={doctorItems.length === 0}
             onRetry={() => void doctorsQuery.refetch()}
             emptyTitle={t('appointments.noDoctors')}
           >
-            {doctorsQuery.data?.items.map((item) => {
-              const display = formatDoctorDisplayName(item.title, item.fullName);
-              return (
-                <OptionRow
-                  key={item.id}
-                  title={display}
-                  subtitle={`${department.name} · ${hospital.name}`}
-                  avatarName={display}
-                  avatarPhotoUrl={item.photoUrl}
-                  onPress={() => {
-                    setDoctor(item);
-                    setSlot(null);
-                    setStep('slot');
-                  }}
-                />
-              );
-            })}
+            <Card variant="layered" style={styles.groupedCard}>
+              {doctorItems.map((item, idx) => {
+                const display = formatDoctorDisplayName(item.title, item.fullName);
+                return (
+                  <GroupedOptionRow
+                    key={item.id}
+                    title={display}
+                    subtitle={`${department.name} · ${hospital.name}`}
+                    avatarName={display}
+                    avatarPhotoUrl={item.photoUrl}
+                    showDivider={idx < doctorItems.length - 1}
+                    onPress={() => {
+                      setDoctor(item);
+                      setSlot(null);
+                      setStep('slot');
+                    }}
+                  />
+                );
+              })}
+            </Card>
           </QueryState>
         ) : null}
 
@@ -418,15 +440,18 @@ export function BookingWizard({ prefill }: { prefill?: AppointmentPrefill }) {
 }
 
 const styles = StyleSheet.create({
+  groupedCard: {
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+  },
   row: {
-    minHeight: MIN_TOUCH_TARGET + 16,
+    minHeight: MIN_TOUCH_TARGET + 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    borderRadius: radius.xl,
-    borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
+    paddingVertical: spacing.sm + 4,
   },
   iconTile: {
     width: 42,
@@ -442,7 +467,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: 1,
   },
   changeHit: {
     minHeight: 36,
@@ -451,11 +475,6 @@ const styles = StyleSheet.create({
   },
   groupLetter: {
     paddingHorizontal: spacing.xs,
-  },
-  deptGroupCard: {
-    padding: 0,
-    gap: 0,
-    overflow: 'hidden',
   },
   deptRow: {
     minHeight: 48,

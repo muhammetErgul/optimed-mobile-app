@@ -26,8 +26,8 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab, insets }
         style={[
           styles.capsule,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.hairline,
             shadowColor: colors.primaryDark,
           },
         ]}

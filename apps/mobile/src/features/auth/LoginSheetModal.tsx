@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { otpRequestSchema } from '@optimed/shared';
 import { OptimedWordmark } from '@/components/OptimedWordmark';
@@ -27,6 +28,7 @@ interface Props {
 export function LoginSheetModal({ visible, onClose }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const setPendingPhone = useSessionStore((state) => state.setPendingPhone);
   const requestOtp = useRequestOtp();
@@ -95,7 +97,14 @@ export function LoginSheetModal({ visible, onClose }: Props) {
       : idError;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
       <View style={styles.backdrop}>
         <Pressable
           accessibilityRole="button"
@@ -105,7 +114,14 @@ export function LoginSheetModal({ visible, onClose }: Props) {
         />
 
         <View
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md,
+            },
+          ]}
         >
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
 
@@ -329,7 +345,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: spacing.xs + 2,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
   },
   handle: {
     width: 44,

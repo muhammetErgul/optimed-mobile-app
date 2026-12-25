@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Animated, Easing, Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { OptimedWordmark } from '@/components/OptimedWordmark';
 import { PressableScale, Text } from '@/components/ui';
 import {
   SlideVisualAppointment,
@@ -17,30 +25,37 @@ import {
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
 } from '@/i18n';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { useSessionStore } from '@/store/sessionStore';
-import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
+import { MIN_TOUCH_TARGET, easings, radius, spacing, springs, useTheme } from '@/theme';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const OPTIMED_LOGO_LIGHT = require('../../assets/images/logo-light.png') as number;
 const TOTAL_SLIDES = 3;
-const AUTO_ADVANCE_MS = 3800;
+const AUTO_ADVANCE_MS = 4400;
 const SLIDE_ANIM_MS = 320;
-const SLIDE_OFFSET_X = 44;
+const SLIDE_OFFSET_X = 32;
 const SWIPE_THRESHOLD = 40;
 
 export default function WelcomeScreen() {
   const { t, i18n } = useTranslation();
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, toggleScheme } = useTheme();
+  const isDark = scheme === 'dark';
   const completeOnboarding = useSessionStore((state) => state.completeOnboarding);
   const [activeIndex, setActiveIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
   const reducedMotion = useReducedMotion();
 
   const directionRef = useRef<1 | -1>(1);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideXAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const progressAnim = useRef(new Animated.Value(0)).current;
+  const fade = useSharedValue(1);
+  const slideX = useSharedValue(0);
+  const progress = useSharedValue(0);
+
+  const goToSlide = (nextIdx: number, direction: 1 | -1, withHaptic: boolean): void => {
+    directionRef.current = direction;
+    if (withHaptic) triggerSelectionHaptic();
+    setActiveIndex(nextIdx);
+  };
 
   const panResponder = useRef(
     PanResponder.create({
@@ -52,9 +67,11 @@ export default function WelcomeScreen() {
         if (Math.abs(gesture.dx) > SWIPE_THRESHOLD && Math.abs(gesture.dx) > Math.abs(gesture.dy)) {
           if (gesture.dx < 0) {
             directionRef.current = 1;
+            triggerSelectionHaptic();
             setActiveIndex((prev) => (prev + 1) % TOTAL_SLIDES);
           } else {
             directionRef.current = -1;
+            triggerSelectionHaptic();
             setActiveIndex((prev) => (prev - 1 + TOTAL_SLIDES) % TOTAL_SLIDES);
           }
         }
@@ -65,64 +82,58 @@ export default function WelcomeScreen() {
 
   useEffect(() => {
     if (reducedMotion || dragging) {
-      progressAnim.stopAnimation();
+      cancelAnimation(progress);
+      progress.value = reducedMotion ? 1 : 0;
       return undefined;
     }
-    progressAnim.setValue(0);
-    const anim = Animated.timing(progressAnim, {
-      toValue: 1,
+    progress.value = 0;
+    progress.value = withTiming(1, {
       duration: AUTO_ADVANCE_MS,
       easing: Easing.linear,
-      useNativeDriver: false,
     });
-    anim.start(({ finished }) => {
-      if (finished) {
-        directionRef.current = 1;
-        setActiveIndex((prev) => (prev + 1) % TOTAL_SLIDES);
-      }
-    });
-    return () => anim.stop();
-  }, [activeIndex, dragging, progressAnim, reducedMotion]);
+    const timer = setTimeout(() => {
+      directionRef.current = 1;
+      setActiveIndex((prev) => (prev + 1) % TOTAL_SLIDES);
+    }, AUTO_ADVANCE_MS);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(progress);
+    };
+  }, [activeIndex, dragging, progress, reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion) {
-      fadeAnim.setValue(1);
-      slideXAnim.setValue(0);
-      scaleAnim.setValue(1);
-      return undefined;
+      fade.value = 1;
+      slideX.value = 0;
+      return;
     }
-    fadeAnim.setValue(0);
-    slideXAnim.setValue(directionRef.current * SLIDE_OFFSET_X);
-    scaleAnim.setValue(0.97);
-    const anim = Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: SLIDE_ANIM_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideXAnim, {
-        toValue: 0,
-        duration: SLIDE_ANIM_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 1,
-        duration: SLIDE_ANIM_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]);
-    anim.start();
-    return () => anim.stop();
-  }, [activeIndex, fadeAnim, reducedMotion, scaleAnim, slideXAnim]);
+    fade.value = 0;
+    slideX.value = directionRef.current * SLIDE_OFFSET_X;
+
+    fade.value = withTiming(1, { duration: SLIDE_ANIM_MS, easing: easings.standard });
+    slideX.value = withSpring(0, springs.gentle);
+  }, [activeIndex, fade, reducedMotion, slideX]);
+
+  const visualAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateX: slideX.value }],
+  }));
+
+  const copyAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateX: slideX.value * 0.5 }],
+  }));
+
+  const progressFillStyle = useAnimatedStyle(() => ({
+    width: `${Math.round(Math.max(0, Math.min(1, progress.value)) * 100)}%`,
+  }));
 
   const currentLang: SupportedLanguage = isSupportedLanguage(i18n.language) ? i18n.language : 'tr';
 
   const cycleLanguage = (): void => {
     const idx = SUPPORTED_LANGUAGES.indexOf(currentLang);
     const next = SUPPORTED_LANGUAGES[(idx + 1) % SUPPORTED_LANGUAGES.length] ?? 'tr';
+    triggerSelectionHaptic();
     void setAppLanguage(next);
   };
 
@@ -150,63 +161,84 @@ export default function WelcomeScreen() {
   const current = slides[activeIndex] ?? slides[0];
   const isLast = activeIndex === TOTAL_SLIDES - 1;
 
-  const gradientColors: readonly [string, string, string] =
-    scheme === 'dark'
-      ? ['#070E36', '#0E1C61', '#15277C']
-      : ['#00106B', '#00158A', '#0F2BB5'];
+  const stageBg = isDark ? '#0E1630' : '#F7F5F0';
+  const controlBg = isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 21, 138, 0.08)';
+  const controlFg = isDark ? colors.textOnPrimary : colors.primary;
 
   const handlePrimaryPress = (): void => {
     if (isLast) {
       void completeOnboarding();
     } else {
-      directionRef.current = 1;
-      setActiveIndex((prev) => Math.min(prev + 1, TOTAL_SLIDES - 1));
+      goToSlide(Math.min(activeIndex + 1, TOTAL_SLIDES - 1), 1, false);
     }
   };
 
-  const progressWidth = reducedMotion
-    ? '100%'
-    : progressAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0%', '100%'],
-      });
-
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: isDark ? colors.background : colors.surface }]}>
       <ScrollView
         bounces={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <LinearGradient
-          colors={gradientColors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroStage}
+        <View
+          style={[
+            styles.heroStage,
+            {
+              backgroundColor: stageBg,
+              borderBottomColor: colors.hairline,
+            },
+          ]}
         >
-          <View pointerEvents="none" style={styles.decorLayer}>
-            <View style={[styles.decorOrbLarge, { backgroundColor: colors.headerDecor }]} />
-            <View style={[styles.decorOrbSmall, { backgroundColor: colors.headerDecor }]} />
-          </View>
-
           <SafeAreaView edges={['top', 'left', 'right']} style={styles.heroInner}>
             <View style={styles.topBar}>
-              <Image
-                source={OPTIMED_LOGO_LIGHT}
-                resizeMode="contain"
-                accessibilityRole="image"
-                accessibilityLabel={t('common.appName')}
-                style={styles.logo}
-              />
+              {isDark ? (
+                <Image
+                  source={OPTIMED_LOGO_LIGHT}
+                  resizeMode="contain"
+                  accessibilityRole="image"
+                  accessibilityLabel={t('common.appName')}
+                  style={styles.logo}
+                />
+              ) : (
+                <OptimedWordmark size="md" />
+              )}
 
               <View style={styles.topRight}>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={t('theme.toggleLabel')}
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    void toggleScheme();
+                  }}
+                  style={({ pressed }) => [
+                    styles.iconPill,
+                    {
+                      backgroundColor: controlBg,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={isDark ? 'sunny-outline' : 'moon-outline'}
+                    size={17}
+                    color={controlFg}
+                  />
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={`${t('profile.language')}: ${currentLang.toUpperCase()}`}
                   onPress={cycleLanguage}
-                  style={({ pressed }) => [styles.glassPill, { opacity: pressed ? 0.78 : 1 }]}
+                  style={({ pressed }) => [
+                    styles.textPill,
+                    {
+                      backgroundColor: controlBg,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
                 >
-                  <Text variant="caption" bold style={{ color: colors.textOnPrimary }}>
+                  <Text variant="caption" semibold style={{ color: controlFg }}>
                     {currentLang.toUpperCase()}
                   </Text>
                 </Pressable>
@@ -215,9 +247,15 @@ export default function WelcomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('onboarding.skipToLogin')}
                   onPress={() => void completeOnboarding()}
-                  style={({ pressed }) => [styles.glassPill, { opacity: pressed ? 0.75 : 1 }]}
+                  style={({ pressed }) => [
+                    styles.textPill,
+                    {
+                      backgroundColor: controlBg,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
                 >
-                  <Text variant="caption" bold style={{ color: colors.textOnHeaderMuted }}>
+                  <Text variant="caption" semibold style={{ color: controlFg }}>
                     {t('onboarding.skipToLogin')}
                   </Text>
                 </Pressable>
@@ -226,26 +264,15 @@ export default function WelcomeScreen() {
 
             <Animated.View
               {...panResponder.panHandlers}
-              style={[
-                styles.visualWrap,
-                {
-                  opacity: fadeAnim,
-                  transform: [{ translateX: slideXAnim }, { scale: scaleAnim }],
-                },
-              ]}
+              style={[styles.visualWrap, visualAnimatedStyle]}
             >
               {current.visual}
             </Animated.View>
           </SafeAreaView>
-        </LinearGradient>
+        </View>
 
         <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.lowerPanel}>
-          <Animated.View
-            style={[
-              styles.copyBlock,
-              { opacity: fadeAnim, transform: [{ translateX: slideXAnim }] },
-            ]}
-          >
+          <Animated.View style={[styles.copyBlock, copyAnimatedStyle]}>
             <View style={[styles.eyebrowPill, { backgroundColor: colors.accentLight }]}>
               <Text
                 variant="caption"
@@ -255,7 +282,7 @@ export default function WelcomeScreen() {
                 {current.eyebrow}
               </Text>
             </View>
-            <Text variant="headline" bold tone="brand" accessibilityRole="header">
+            <Text variant="headline" semibold tone="brand" accessibilityRole="header">
               {current.title}
             </Text>
             <Text tone="secondary" style={styles.description}>
@@ -275,13 +302,12 @@ export default function WelcomeScreen() {
                     accessibilityLabel={`${idx + 1} / ${TOTAL_SLIDES}`}
                     onPress={() => {
                       if (idx === activeIndex) return;
-                      directionRef.current = idx > activeIndex ? 1 : -1;
-                      setActiveIndex(idx);
+                      goToSlide(idx, idx > activeIndex ? 1 : -1, true);
                     }}
                     style={[
                       styles.dot,
                       active
-                        ? [styles.dotActive, { backgroundColor: colors.border }]
+                        ? [styles.dotActive, { backgroundColor: colors.hairline }]
                         : { backgroundColor: colors.border },
                     ]}
                   >
@@ -289,7 +315,8 @@ export default function WelcomeScreen() {
                       <Animated.View
                         style={[
                           styles.dotFill,
-                          { backgroundColor: colors.accent, width: progressWidth },
+                          { backgroundColor: colors.accent },
+                          progressFillStyle,
                         ]}
                       />
                     ) : null}
@@ -303,14 +330,9 @@ export default function WelcomeScreen() {
                 <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={t('common.back')}
-                  onPress={() => {
-                    directionRef.current = -1;
-                    setActiveIndex((prev) => Math.max(prev - 1, 0));
-                  }}
-                  style={[
-                    styles.backBtn,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ]}
+                  haptic="selection"
+                  onPress={() => goToSlide(Math.max(activeIndex - 1, 0), -1, false)}
+                  style={[styles.backBtn, { backgroundColor: colors.surfaceSubtle }]}
                 >
                   <Ionicons name="arrow-back" size={20} color={colors.textBrand} />
                 </PressableScale>
@@ -352,39 +374,14 @@ const styles = StyleSheet.create({
   heroStage: {
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
+    borderBottomWidth: 1,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  decorLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  decorOrbLarge: {
-    position: 'absolute',
-    top: -80,
-    right: -70,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    opacity: 0.45,
-  },
-  decorOrbSmall: {
-    position: 'absolute',
-    bottom: -50,
-    left: -40,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    opacity: 0.35,
   },
   heroInner: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
-    gap: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
   },
   topBar: {
     flexDirection: 'row',
@@ -394,21 +391,25 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   logo: {
-    width: 128,
-    height: 24,
+    width: 118,
+    height: 22,
   },
   topRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: 6,
   },
-  glassPill: {
-    minHeight: 36,
+  iconPill: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textPill: {
+    minHeight: 38,
     paddingHorizontal: spacing.sm + 4,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -419,22 +420,22 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingBottom: spacing.lg,
     gap: spacing.lg,
   },
   copyBlock: {
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   eyebrowPill: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm + 4,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: radius.pill,
   },
   description: {
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 24,
   },
   footer: {
     gap: spacing.md,
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   dotActive: {
-    width: 34,
+    width: 36,
   },
   dotFill: {
     height: '100%',
@@ -464,15 +465,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   backBtn: {
-    width: 54,
-    height: 54,
+    width: 56,
+    height: 56,
     borderRadius: radius.xl,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBtn: {
-    minHeight: 54,
+    minHeight: 56,
     borderRadius: radius.xl,
     flexDirection: 'row',
     alignItems: 'center',

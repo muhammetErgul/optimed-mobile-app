@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Animated,
   Pressable,
   StyleSheet,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { triggerLightHaptic } from '@/lib/haptics';
-import { MIN_TOUCH_TARGET, radius, useTheme } from '@/theme';
+import { triggerSelectionHaptic } from '@/lib/haptics';
+import { MIN_TOUCH_TARGET, radius, springs, useTheme } from '@/theme';
 import { Text } from './Text';
 
 export interface SegmentedOption<T extends string> {
@@ -29,7 +33,7 @@ interface Props<T extends string> {
 
 const TRACK_PADDING = 4;
 
-/** Sliding segmented control with subtle haptic feedback. Respects reduced-motion preferences. */
+/** Sliding Reanimated segmented control with subtle selection haptic. Respects reduced-motion preferences. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -45,7 +49,7 @@ export function SegmentedControl<T extends string>({
     0,
     options.findIndex((item) => item.key === value),
   );
-  const translateX = useRef(new Animated.Value(0)).current;
+  const translateX = useSharedValue(0);
 
   const innerWidth = Math.max(0, trackWidth - TRACK_PADDING * 2);
   const segmentWidth = options.length > 0 ? innerWidth / options.length : 0;
@@ -53,18 +57,15 @@ export function SegmentedControl<T extends string>({
   useEffect(() => {
     const target = activeIndex * segmentWidth;
     if (reduced || trackWidth === 0) {
-      translateX.setValue(target);
-      return undefined;
+      translateX.value = target;
+      return;
     }
-    const anim = Animated.spring(translateX, {
-      toValue: target,
-      friction: 8,
-      tension: 110,
-      useNativeDriver: true,
-    });
-    anim.start();
-    return () => anim.stop();
+    translateX.value = withSpring(target, springs.snappy);
   }, [activeIndex, reduced, segmentWidth, trackWidth, translateX]);
+
+  const pillAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
 
   const onLayout = (event: LayoutChangeEvent): void => {
     setTrackWidth(event.nativeEvent.layout.width);
@@ -80,8 +81,8 @@ export function SegmentedControl<T extends string>({
       style={[
         styles.track,
         {
-          backgroundColor: darkPill ? colors.background : colors.surface,
-          borderColor: colors.border,
+          backgroundColor: darkPill ? colors.background : colors.surfaceSubtle,
+          borderColor: colors.hairline,
           borderWidth: darkPill ? 0 : 1,
         },
       ]}
@@ -94,8 +95,8 @@ export function SegmentedControl<T extends string>({
             {
               width: segmentWidth,
               backgroundColor: pillColor,
-              transform: [{ translateX }],
             },
+            pillAnimatedStyle,
           ]}
         />
       ) : null}
@@ -110,7 +111,7 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected: active }}
             onPress={() => {
               if (!active) {
-                triggerLightHaptic();
+                triggerSelectionHaptic();
                 onChange(item.key);
               }
             }}

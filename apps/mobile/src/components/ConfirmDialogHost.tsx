@@ -22,6 +22,8 @@ export function ConfirmDialogHost() {
     <Modal
       transparent
       animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
       visible={active !== null}
       onRequestClose={close}
     >

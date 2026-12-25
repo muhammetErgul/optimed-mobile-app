@@ -22,6 +22,7 @@ import { queryClient } from '@/lib/queryClient';
 import { initSentry } from '@/lib/sentry';
 import Constants from 'expo-constants';
 import { useSessionStore } from '@/store/sessionStore';
+import { useProfilePhotoStore } from '@/store/profilePhotoStore';
 import { useThemeStore } from '@/store/themeStore';
 import { useTheme } from '@/theme';
 
@@ -75,6 +76,7 @@ function AppGate() {
     void Promise.all([
       useSessionStore.getState().bootstrap(),
       useThemeStore.getState().hydrate(),
+      useProfilePhotoStore.getState().hydrate(),
       hydrateStoredLanguage(),
     ]);
   }, []);

@@ -24,6 +24,7 @@ import { APP_VERSION } from '@/constants/config';
 import { OPTIMED_SOCIAL_LINKS } from '@/constants/optimedBrand';
 import { useLogout } from '@/features/auth/useAuth';
 import { OrganizationPortalBanner } from '@/features/organizations/OrganizationPortalBanner';
+import { pickProfilePhotoAsync } from '@/features/profile/pickProfilePhoto';
 import { useAccessiblePatients } from '@/features/results/useClinicalData';
 import { WhatsappContactModal } from '@/features/whatsapp/WhatsappContactModal';
 import {
@@ -35,9 +36,11 @@ import {
 } from '@/i18n';
 import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errorMessages';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { ApiRequestError } from '@/services/apiClient';
 import { fetchOwnProfile, saveOwnProfile } from '@/services/patientService';
 import { usePatientContextStore } from '@/store/patientContextStore';
+import { useProfilePhotoStore } from '@/store/profilePhotoStore';
 import { type ThemeMode } from '@/store/themeStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
@@ -95,7 +98,7 @@ function ProfileMenuItem({
       </View>
       <Ionicons name={rightIcon} size={18} color={colors.textSecondary} />
       {showDivider ? (
-        <View style={[styles.insetDivider, { backgroundColor: colors.border }]} />
+        <View style={[styles.insetDivider, { backgroundColor: colors.hairline }]} />
       ) : null}
     </Pressable>
   );
@@ -107,7 +110,9 @@ function ProfileMenuGroup({ title, children }: { title: string; children: ReactN
       <Text variant="subtitle" bold tone="primary" accessibilityRole="header">
         {title}
       </Text>
-      <Card style={styles.menuCard}>{children}</Card>
+      <Card variant="layered" style={styles.menuCard}>
+        {children}
+      </Card>
     </View>
   );
 }
@@ -122,6 +127,38 @@ export default function ProfileScreen() {
   const [langExpanded, setLangExpanded] = useState(false);
   const [themeExpanded, setThemeExpanded] = useState(false);
   const [whatsappOpen, setWhatsappOpen] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
+
+  const photoUri = useProfilePhotoStore((state) => state.photoUri);
+  const setPhotoFromPicker = useProfilePhotoStore((state) => state.setPhotoFromPicker);
+  const clearPhoto = useProfilePhotoStore((state) => state.clearPhoto);
+
+  const handlePickPhoto = async (): Promise<void> => {
+    setPhotoError(null);
+    setPickingPhoto(true);
+    try {
+      const outcome = await pickProfilePhotoAsync();
+      if (outcome.status === 'denied') {
+        setPhotoError(t('profile.photoPermissionDenied'));
+        return;
+      }
+      if (outcome.status === 'picked') {
+        await setPhotoFromPicker(outcome.uri);
+        triggerSelectionHaptic();
+      }
+    } catch (error) {
+      setPhotoError(getErrorMessage(error, t));
+    } finally {
+      setPickingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = (): void => {
+    triggerSelectionHaptic();
+    setPhotoError(null);
+    void clearPhoto();
+  };
 
   const selectedPatientId = usePatientContextStore((state) => state.selectedPatientId);
   const selectPatient = usePatientContextStore((state) => state.selectPatient);
@@ -226,7 +263,27 @@ export default function ProfileScreen() {
           <ErrorState onRetry={() => void profile.refetch()} />
         ) : (
           <View style={styles.heroIdentityRow}>
-            <AvatarCircle name={fullName} size={58} variant="soft" />
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={photoUri ? t('profile.photoChange') : t('profile.photoAdd')}
+              disabled={pickingPhoto}
+              haptic="selection"
+              onPress={() => void handlePickPhoto()}
+              style={styles.avatarTouchWrap}
+            >
+              <AvatarCircle name={fullName} photoUrl={photoUri} size={68} variant="soft" />
+              <View
+                style={[
+                  styles.cameraBadge,
+                  {
+                    backgroundColor: colors.accent,
+                    borderColor: colors.heroGradientMid,
+                  },
+                ]}
+              >
+                <Ionicons name="camera" size={13} color="#FFFFFF" />
+              </View>
+            </PressableScale>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="title" bold style={{ color: '#FFFFFF' }} numberOfLines={2}>
                 {fullName}
@@ -241,6 +298,16 @@ export default function ProfileScreen() {
             </View>
           </View>
         )}
+
+        {photoError ? (
+          <Text
+            variant="caption"
+            accessibilityLiveRegion="polite"
+            style={{ color: '#FFD7C4' }}
+          >
+            {photoError}
+          </Text>
+        ) : null}
 
         <PressableScale
           accessibilityRole="button"
@@ -261,7 +328,39 @@ export default function ProfileScreen() {
       </LinearGradient>
 
       {editing ? (
-        <Card>
+        <Card variant="layered">
+          <View style={styles.photoActionsRow}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={photoUri ? t('profile.photoChange') : t('profile.photoAdd')}
+              disabled={pickingPhoto}
+              haptic="selection"
+              onPress={() => void handlePickPhoto()}
+              containerStyle={{ flex: 1 }}
+              style={[styles.photoActionBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Ionicons name="camera-outline" size={17} color={colors.primary} />
+              <Text variant="caption" semibold tone="brand" numberOfLines={1}>
+                {photoUri ? t('profile.photoChange') : t('profile.photoAdd')}
+              </Text>
+            </PressableScale>
+
+            {photoUri ? (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.photoRemove')}
+                haptic="selection"
+                onPress={handleRemovePhoto}
+                style={[styles.photoActionBtn, { backgroundColor: colors.errorLight }]}
+              >
+                <Ionicons name="trash-outline" size={16} color={colors.error} />
+                <Text variant="caption" semibold tone="error" numberOfLines={1}>
+                  {t('profile.photoRemove')}
+                </Text>
+              </PressableScale>
+            ) : null}
+          </View>
+
           <Controller
             control={control}
             name="firstName"
@@ -333,7 +432,7 @@ export default function ProfileScreen() {
                 { borderColor: selectedPatientId === null ? colors.info : 'transparent' },
               ]}
             >
-              <AvatarCircle name={fullName} size={52} variant="primary" />
+              <AvatarCircle name={fullName} photoUrl={photoUri} size={52} variant="primary" />
             </View>
             <Text variant="caption" bold tone="brand">
               {t('profile.familySelf')}
@@ -633,6 +732,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  avatarTouchWrap: {
+    position: 'relative',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
+  photoActionBtn: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
   },
   heroEditBtn: {
     alignSelf: 'flex-start',

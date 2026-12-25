@@ -1,10 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { motion, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, springs, useTheme } from '@/theme';
 
 export type WizardStageIndex = 1 | 2 | 3;
 
@@ -12,27 +17,125 @@ interface Props {
   activeStage: WizardStageIndex;
 }
 
+function StageNode({
+  stageIndex,
+  active,
+  completed,
+  label,
+  showConnector,
+  reduced,
+}: {
+  stageIndex: WizardStageIndex;
+  active: boolean;
+  completed: boolean;
+  label: string;
+  showConnector: boolean;
+  reduced: boolean;
+}) {
+  const { colors } = useTheme();
+  const scale = useSharedValue(active ? 1.06 : 1);
+  const connectorProgress = useSharedValue(completed ? 1 : 0);
+
+  useEffect(() => {
+    const targetScale = active ? 1.06 : 1;
+    const targetConn = completed ? 1 : 0;
+    if (reduced) {
+      scale.value = targetScale;
+      connectorProgress.value = targetConn;
+      return;
+    }
+    scale.value = withSpring(targetScale, springs.snappy);
+    connectorProgress.value = withSpring(targetConn, springs.progress);
+  }, [active, completed, connectorProgress, reduced, scale]);
+
+  const nodeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const connectorFillStyle = useAnimatedStyle(() => ({
+    width: `${Math.round(Math.max(0, Math.min(1, connectorProgress.value)) * 100)}%`,
+  }));
+
+  const circleBg = completed ? colors.info : active ? colors.primary : colors.surfaceElevated;
+  const circleBorder = completed ? colors.info : active ? colors.primary : colors.border;
+
+  return (
+    <View style={styles.stageSegment}>
+      <View style={styles.circleAndLine}>
+        <Animated.View
+          style={[
+            styles.nodeHalo,
+            {
+              backgroundColor: active ? colors.primaryLight : 'transparent',
+            },
+            nodeStyle,
+          ]}
+        >
+          <View
+            style={[styles.circle, { backgroundColor: circleBg, borderColor: circleBorder }]}
+          >
+            {completed ? (
+              <Ionicons name="checkmark" size={16} color={colors.textOnPrimary} />
+            ) : (
+              <Text
+                variant="caption"
+                bold
+                style={{ color: active ? colors.textOnPrimary : colors.textSecondary }}
+              >
+                {String(stageIndex)}
+              </Text>
+            )}
+          </View>
+        </Animated.View>
+
+        {showConnector ? (
+          <View style={[styles.connectorTrack, { backgroundColor: colors.hairline }]}>
+            <Animated.View
+              style={[
+                styles.connectorFill,
+                { backgroundColor: colors.info },
+                connectorFillStyle,
+              ]}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      <Text
+        variant="caption"
+        bold={active || completed}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.82}
+        style={{
+          color: completed ? colors.info : active ? colors.textBrand : colors.textSecondary,
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 export function BookingStepper({ activeStage }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const progressAnim = useRef(new Animated.Value((activeStage - 1) / 2)).current;
+  const progress = useSharedValue((activeStage - 1) / 2);
 
   useEffect(() => {
     const target = (activeStage - 1) / 2;
     if (reduced) {
-      progressAnim.setValue(target);
-      return undefined;
+      progress.value = target;
+      return;
     }
-    const anim = Animated.timing(progressAnim, {
-      toValue: target,
-      duration: motion.step,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [activeStage, progressAnim, reduced]);
+    progress.value = withSpring(target, springs.progress);
+  }, [activeStage, progress, reduced]);
+
+  const fillStyle = useAnimatedStyle(() => {
+    const pct = 16 + progress.value * 84;
+    return { width: `${Math.round(Math.max(16, Math.min(100, pct)))}%` };
+  });
 
   const stages: readonly { index: WizardStageIndex; label: string }[] = [
     { index: 1, label: t('appointments.stepperHospital') },
@@ -40,72 +143,28 @@ export function BookingStepper({ activeStage }: Props) {
     { index: 3, label: t('appointments.stepperDoctorSlot') },
   ];
 
-  const fillWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['16%', '100%'],
-  });
-
   return (
     <View style={styles.wrapper}>
       <View style={styles.nodesRow}>
-        {stages.map((stage, idx) => {
-          const completed = stage.index < activeStage;
-          const active = stage.index === activeStage;
-
-          const circleBg = completed ? colors.info : active ? colors.primary : colors.surface;
-          const circleBorder = completed ? colors.info : active ? colors.primary : colors.border;
-
-          return (
-            <View key={stage.index} style={styles.stageSegment}>
-              <View style={styles.circleAndLine}>
-                <View
-                  style={[styles.circle, { backgroundColor: circleBg, borderColor: circleBorder }]}
-                >
-                  {completed ? (
-                    <Ionicons name="checkmark" size={16} color={colors.textOnPrimary} />
-                  ) : (
-                    <Text
-                      variant="caption"
-                      bold
-                      style={{ color: active ? colors.textOnPrimary : colors.textSecondary }}
-                    >
-                      {String(stage.index)}
-                    </Text>
-                  )}
-                </View>
-
-                {idx < stages.length - 1 ? (
-                  <View
-                    style={[
-                      styles.connector,
-                      { backgroundColor: completed ? colors.info : colors.border },
-                    ]}
-                  />
-                ) : null}
-              </View>
-
-              <Text
-                variant="caption"
-                bold={active || completed}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.82}
-                style={{
-                  color: completed ? colors.info : active ? colors.textBrand : colors.textSecondary,
-                }}
-              >
-                {stage.label}
-              </Text>
-            </View>
-          );
-        })}
+        {stages.map((stage, idx) => (
+          <StageNode
+            key={stage.index}
+            stageIndex={stage.index}
+            active={stage.index === activeStage}
+            completed={stage.index < activeStage}
+            label={stage.label}
+            showConnector={idx < stages.length - 1}
+            reduced={reduced}
+          />
+        ))}
       </View>
 
-      <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
+      <View style={[styles.progressTrack, { backgroundColor: colors.hairline }]}>
         <Animated.View
           style={[
             styles.progressFill,
-            { backgroundColor: colors.primary, width: fillWidth },
+            { backgroundColor: colors.primary },
+            fillStyle,
           ]}
         />
       </View>
@@ -130,6 +189,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  nodeHalo: {
+    padding: 3,
+    borderRadius: radius.pill,
+  },
   circle: {
     width: 30,
     height: 30,
@@ -138,13 +201,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  connector: {
+  connectorTrack: {
     flex: 1,
-    height: 2,
-    marginHorizontal: 6,
+    height: 3,
+    borderRadius: 2,
+    marginHorizontal: 4,
+    overflow: 'hidden',
+  },
+  connectorFill: {
+    height: '100%',
+    borderRadius: 2,
   },
   progressTrack: {
-    height: 3,
+    height: 4,
     borderRadius: 2,
     overflow: 'hidden',
   },

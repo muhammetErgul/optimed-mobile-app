@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { QuoteCartItem } from '@optimed/shared';
 import { Button, Card, ErrorState, Skeleton, Text } from '@/components/ui';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { useCheckoutDraftStore } from '@/store/checkoutDraftStore';
 import { useHospitalStore } from '@/store/hospitalStore';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
@@ -56,6 +58,7 @@ export function OrderQuotePreview() {
   const [selectedCodes, setSelectedCodes] = useState<string[]>([SAMPLE_SERVICES_BASE[0].serviceCode]);
 
   const toggleService = (code: string): void => {
+    triggerSelectionHaptic();
     setSelectedCodes((current) => {
       if (current.includes(code)) {
         return current.length > 1 ? current.filter((c) => c !== code) : current;
@@ -76,15 +79,17 @@ export function OrderQuotePreview() {
   });
 
   return (
-    <Card>
-      <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
-        {t('campaigns.orderSummaryTitle')}
-      </Text>
-      <Text variant="caption" tone="secondary">
-        {t('campaigns.orderSummarySubtitle')}
-      </Text>
+    <Card variant="layered" style={styles.container}>
+      <View style={styles.headerBlock}>
+        <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
+          {t('campaigns.orderSummaryTitle')}
+        </Text>
+        <Text variant="caption" tone="secondary">
+          {t('campaigns.orderSummarySubtitle')}
+        </Text>
+      </View>
 
-      <View style={{ gap: spacing.xs }}>
+      <View style={{ gap: spacing.xs + 2 }}>
         {sampleServices.map((svc) => {
           const active = selectedCodes.includes(svc.serviceCode);
           return (
@@ -94,15 +99,20 @@ export function OrderQuotePreview() {
               accessibilityLabel={`${svc.title} ${formatTry(svc.unitPrice)}`}
               accessibilityState={{ checked: active }}
               onPress={() => toggleService(svc.serviceCode)}
-              style={[
+              style={({ pressed }) => [
                 styles.serviceRow,
                 {
-                  backgroundColor: active ? colors.primaryLight : colors.surface,
-                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? colors.surfaceSelected : colors.surfaceSubtle,
+                  opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <Text bold={active} style={{ flex: 1 }}>
+              <Ionicons
+                name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                size={20}
+                color={active ? colors.primary : colors.textSecondary}
+              />
+              <Text semibold={active} style={{ flex: 1 }}>
                 {svc.title}
               </Text>
               <Text bold tone="brand">
@@ -121,10 +131,10 @@ export function OrderQuotePreview() {
       ) : quoteQuery.isError ? (
         <ErrorState onRetry={() => void quoteQuery.refetch()} />
       ) : quoteQuery.data ? (
-        <View style={[styles.totalsBox, { borderTopColor: colors.border }]}>
+        <View style={[styles.totalsBox, { backgroundColor: colors.surfaceSubtle }]}>
           <View style={styles.summaryLine}>
             <Text tone="secondary">{t('campaigns.subtotal')}</Text>
-            <Text bold>{formatTry(quoteQuery.data.subtotal)}</Text>
+            <Text semibold>{formatTry(quoteQuery.data.subtotal)}</Text>
           </View>
 
           {quoteQuery.data.appliedDiscounts.map((discount) => (
@@ -144,11 +154,13 @@ export function OrderQuotePreview() {
             </Text>
           ) : null}
 
+          <View style={[styles.totalDivider, { backgroundColor: colors.hairline }]} />
+
           <View style={styles.summaryLine}>
             <Text variant="bodyLarge" bold tone="brand">
               {t('campaigns.payableTotal')}
             </Text>
-            <Text variant="bodyLarge" bold tone="brand">
+            <Text variant="subtitle" bold tone="brand">
               {formatTry(quoteQuery.data.total)}
             </Text>
           </View>
@@ -168,26 +180,35 @@ export function OrderQuotePreview() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    gap: spacing.md,
+  },
+  headerBlock: {
+    gap: 2,
+  },
   serviceRow: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET + 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.lg,
   },
   totalsBox: {
-    borderTopWidth: 1,
-    paddingTop: spacing.sm,
-    gap: spacing.xs,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
   summaryLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  totalDivider: {
+    height: 1,
+    marginVertical: 2,
   },
 });

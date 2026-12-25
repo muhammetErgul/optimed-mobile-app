@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { LabMetric } from '@optimed/shared';
@@ -17,6 +18,7 @@ import {
   useResultDetail,
 } from '@/features/results/useClinicalData';
 import { getErrorMessage } from '@/lib/errorMessages';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 
 const EMPTY_METRICS: readonly LabMetric[] = [];
@@ -44,6 +46,10 @@ export default function ResultDetailScreen() {
 
   const historyQuery = useMetricHistory(selectedMetricCode, patientId);
 
+  const showPacs =
+    detailQuery.data?.type === 'radiology' && detailQuery.data?.status === 'ready';
+  const hasActions = Boolean(detailQuery.data?.hasDocument || showPacs);
+
   return (
     <Screen showBrandHeader={false}>
       <PageTopBar title={t('results.detailTitle')} onBack={() => router.back()} />
@@ -58,28 +64,61 @@ export default function ResultDetailScreen() {
       >
         {detailQuery.data ? (
           <>
-            <Card>
-              <Badge label={t(`results.type_${detailQuery.data.type}`)} tone="info" />
-              <Text variant="subtitle" bold tone="brand">
-                {detailQuery.data.title}
-              </Text>
-              {detailQuery.data.performedAt ? (
-                <Text variant="caption" tone="secondary">
-                  {formatAppointmentDateTimeTr(detailQuery.data.performedAt)}
+            {/* Compact layered clinical summary header */}
+            <Card variant="layered" style={styles.summaryCard}>
+              <View style={styles.summaryTopRow}>
+                <Badge label={t(`results.type_${detailQuery.data.type}`)} tone="info" />
+                {detailQuery.data.performedAt ? (
+                  <Text variant="caption" tone="secondary">
+                    {formatAppointmentDateTimeTr(detailQuery.data.performedAt)}
+                  </Text>
+                ) : null}
+              </View>
+
+              <View style={{ gap: 4 }}>
+                <Text variant="title" bold tone="brand">
+                  {detailQuery.data.title}
                 </Text>
+                {detailQuery.data.hospitalName ? (
+                  <View style={styles.locationRow}>
+                    <Ionicons name="location-outline" size={15} color={colors.textSecondary} />
+                    <Text variant="caption" tone="secondary">
+                      {detailQuery.data.hospitalName}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {hasActions ? (
+                <View style={styles.actionRow}>
+                  {detailQuery.data.hasDocument ? (
+                    <View style={styles.actionItem}>
+                      <Button
+                        label={
+                          pdfMutation.isPending ? t('results.openingPdf') : t('results.openPdf')
+                        }
+                        icon="document-text-outline"
+                        onPress={() => pdfMutation.mutate({ resultId, patientId })}
+                        loading={pdfMutation.isPending}
+                      />
+                    </View>
+                  ) : null}
+                  {showPacs ? (
+                    <View style={styles.actionItem}>
+                      <Button
+                        label={
+                          pacsMutation.isPending ? t('results.openingPacs') : t('results.openPacs')
+                        }
+                        variant="outline"
+                        icon="scan-outline"
+                        onPress={() => pacsMutation.mutate({ resultId, patientId })}
+                        loading={pacsMutation.isPending}
+                      />
+                    </View>
+                  ) : null}
+                </View>
               ) : null}
-              {detailQuery.data.hospitalName ? (
-                <Text variant="caption" tone="secondary">
-                  {detailQuery.data.hospitalName}
-                </Text>
-              ) : null}
-              {detailQuery.data.hasDocument ? (
-                <Button
-                  label={pdfMutation.isPending ? t('results.openingPdf') : t('results.openPdf')}
-                  onPress={() => pdfMutation.mutate({ resultId, patientId })}
-                  loading={pdfMutation.isPending}
-                />
-              ) : null}
+
               {pdfMutation.isError ? (
                 <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
                   {getErrorMessage(pdfMutation.error, t)}
@@ -90,15 +129,6 @@ export default function ResultDetailScreen() {
                   {t('results.pdfUnsupported')}
                 </Text>
               ) : null}
-              {detailQuery.data.type === 'radiology' && detailQuery.data.status === 'ready' ? (
-                <Button
-                  label={pacsMutation.isPending ? t('results.openingPacs') : t('results.openPacs')}
-                  variant="outline"
-                  icon="scan-outline"
-                  onPress={() => pacsMutation.mutate({ resultId, patientId })}
-                  loading={pacsMutation.isPending}
-                />
-              ) : null}
               {pacsMutation.isError ? (
                 <Text variant="caption" tone="error" accessibilityLiveRegion="polite">
                   {getErrorMessage(pacsMutation.error, t)}
@@ -106,27 +136,54 @@ export default function ResultDetailScreen() {
               ) : null}
             </Card>
 
-            {detailQuery.data.reportText ? (
-              <Card>
-                <Text bold tone="brand">
-                  {t('results.reportHeading')}
-                </Text>
-                <Text>{detailQuery.data.reportText}</Text>
+            {/* Primary clinical data first: single grouped card for all metrics */}
+            {metrics.length > 0 ? (
+              <Card variant="layered" style={styles.metricsCard}>
+                {metrics.map((metric, idx) => {
+                  const selected = metric.code === selectedMetricCode;
+                  return (
+                    <View
+                      key={metric.code}
+                      style={[
+                        styles.metricItem,
+                        idx < metrics.length - 1
+                          ? { borderBottomWidth: 1, borderBottomColor: colors.hairline }
+                          : null,
+                      ]}
+                    >
+                      <LabRangeRow
+                        metric={metric}
+                        compact
+                        selected={selected}
+                        onPress={() => {
+                          triggerSelectionHaptic();
+                          setSelectedMetricCode(metric.code);
+                        }}
+                      />
+                    </View>
+                  );
+                })}
               </Card>
             ) : null}
 
+            {/* Clean tonal reading block for radiology/clinical report text */}
+            {detailQuery.data.reportText ? (
+              <Card variant="tonal" style={styles.reportCard}>
+                <Text semibold tone="brand">
+                  {t('results.reportHeading')}
+                </Text>
+                <Text style={styles.reportText}>{detailQuery.data.reportText}</Text>
+              </Card>
+            ) : null}
+
+            {/* Collapsible AI explanation stays tucked until needed */}
             {detailQuery.data.status === 'ready' ? (
               <ResultExplanationCard resultId={resultId} patientId={patientId} />
             ) : null}
 
-            {metrics.map((metric) => (
-              <Card key={metric.code}>
-                <LabRangeRow metric={metric} />
-              </Card>
-            ))}
-
+            {/* Interactive metric history trend */}
             {metrics.length > 0 ? (
-              <>
+              <View style={{ gap: spacing.sm }}>
                 <Text variant="subtitle" bold tone="brand" accessibilityRole="header">
                   {t('results.trendHeading')}
                 </Text>
@@ -143,17 +200,22 @@ export default function ResultDetailScreen() {
                         accessibilityRole="radio"
                         accessibilityLabel={metric.name}
                         accessibilityState={{ selected }}
-                        onPress={() => setSelectedMetricCode(metric.code)}
+                        onPress={() => {
+                          if (!selected) {
+                            triggerSelectionHaptic();
+                            setSelectedMetricCode(metric.code);
+                          }
+                        }}
                         style={[
                           styles.chip,
                           {
-                            backgroundColor: selected ? colors.primary : colors.surface,
-                            borderColor: selected ? colors.primary : colors.border,
+                            backgroundColor: selected ? colors.primary : colors.surfaceSubtle,
                           },
                         ]}
                       >
                         <Text
-                          bold
+                          variant="caption"
+                          semibold
                           style={{
                             color: selected ? colors.textOnPrimary : colors.textBrand,
                           }}
@@ -166,7 +228,7 @@ export default function ResultDetailScreen() {
                 </ScrollView>
 
                 {historyQuery.data ? <TrendChart history={historyQuery.data} /> : null}
-              </>
+              </View>
             ) : null}
           </>
         ) : null}
@@ -176,12 +238,53 @@ export default function ResultDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  chipRow: { gap: spacing.sm },
+  summaryCard: {
+    gap: spacing.sm + 2,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    paddingTop: 2,
+  },
+  actionItem: {
+    flexGrow: 1,
+    flexBasis: '46%',
+  },
+  metricsCard: {
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+  },
+  metricItem: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+  },
+  reportCard: {
+    gap: spacing.xs + 2,
+  },
+  reportText: {
+    lineHeight: 24,
+  },
+  chipRow: {
+    gap: spacing.xs + 2,
+  },
   chip: {
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    borderWidth: 1,
     justifyContent: 'center',
   },
 });

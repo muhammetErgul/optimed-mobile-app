@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { MetricHistoryResponse } from '@optimed/shared';
 import { Card, Text } from '@/components/ui';
 import { formatAppointmentDateTimeTr } from '@/features/appointments/dateSlots';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { computeChartGeometry } from './medicationReminders';
 
 interface Props {
@@ -23,7 +23,7 @@ export function TrendChart({ history }: Props) {
 
   if (history.points.length === 0) {
     return (
-      <Card>
+      <Card variant="tonal">
         <Text tone="secondary">{t('results.trendEmpty')}</Text>
       </Card>
     );
@@ -44,19 +44,21 @@ export function TrendChart({ history }: Props) {
   const selectedCoord = selectedIdx !== null ? (geom.coords[selectedIdx] ?? null) : null;
 
   return (
-    <Card>
-      <Text bold tone="brand">
-        {`${history.metricName}${history.unit ? ` (${history.unit})` : ''}`}
-      </Text>
-      {history.refMin !== null && history.refMax !== null ? (
-        <Text variant="caption" tone="secondary">
-          {t('results.trendNormalBand', {
-            min: history.refMin,
-            max: history.refMax,
-            unit: history.unit,
-          })}
+    <Card variant="layered">
+      <View style={styles.header}>
+        <Text semibold tone="brand">
+          {`${history.metricName}${history.unit ? ` (${history.unit})` : ''}`}
         </Text>
-      ) : null}
+        {history.refMin !== null && history.refMax !== null ? (
+          <Text variant="caption" tone="secondary">
+            {t('results.trendNormalBand', {
+              min: history.refMin,
+              max: history.refMax,
+              unit: history.unit,
+            })}
+          </Text>
+        ) : null}
+      </View>
 
       <View
         accessible
@@ -70,7 +72,7 @@ export function TrendChart({ history }: Props) {
               y={geom.refBand.yTop}
               width={CHART_WIDTH - PAD_X * 2}
               height={geom.refBand.height}
-              fill={colors.primaryLight}
+              fill={colors.infoLight}
               rx={4}
             />
           ) : null}
@@ -80,7 +82,7 @@ export function TrendChart({ history }: Props) {
             y1={CHART_HEIGHT - 22}
             x2={CHART_WIDTH - PAD_X}
             y2={CHART_HEIGHT - 22}
-            stroke={colors.border}
+            stroke={colors.hairline}
             strokeWidth={1}
           />
 
@@ -153,17 +155,12 @@ export function TrendChart({ history }: Props) {
       {selectedPoint && selectedCoord ? (
         <View
           accessibilityLiveRegion="polite"
-          style={{
-            borderRadius: 12,
-            padding: spacing.sm,
-            backgroundColor: colors.surfaceSelected,
-            gap: 2,
-          }}
+          style={[styles.selectedStrip, { backgroundColor: colors.surfaceSubtle }]}
         >
           <Text variant="caption" tone="secondary">
             {formatAppointmentDateTimeTr(selectedPoint.performedAt)}
           </Text>
-          <Text bold tone="brand">
+          <Text semibold tone="brand">
             {`${selectedPoint.value}${history.unit ? ` ${history.unit}` : ''} · ${t(`results.flag_${selectedCoord.flag}`)}`}
           </Text>
         </View>
@@ -175,3 +172,15 @@ export function TrendChart({ history }: Props) {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    gap: 2,
+  },
+  selectedStrip: {
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.sm,
+    gap: 2,
+  },
+});

@@ -3,9 +3,10 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { AppointmentItem, AppointmentStatusName } from '@optimed/shared';
 import { AvatarCircle } from '@/components/AvatarCircle';
-import { Badge, Card, Text, type BadgeTone } from '@/components/ui';
+import { Badge, Card, PressableScale, Text, type BadgeTone } from '@/components/ui';
 import { buildHospitalMapsUrl } from '@/constants/hospitals';
 import { confirmAction } from '@/lib/confirmAction';
+import { triggerSelectionHaptic } from '@/lib/haptics';
 import { MIN_TOUCH_TARGET, radius, spacing, useTheme } from '@/theme';
 import {
   formatAppointmentDateTimeTr,
@@ -56,7 +57,16 @@ export function AppointmentCard({
     ? formatDoctorDisplayName(appointment.doctor.title, appointment.doctor.fullName)
     : appointment.department.name;
 
+  const statusStripeColor: Record<AppointmentStatusName, string> = {
+    confirmed: colors.success,
+    pending: colors.warning,
+    cancelled: colors.error,
+    completed: colors.info,
+    no_show: colors.border,
+  };
+
   const askCancel = (): void => {
+    triggerSelectionHaptic();
     confirmAction({
       title: t('appointments.cancelConfirmTitle'),
       message: t('appointments.cancelConfirmMessage'),
@@ -73,7 +83,16 @@ export function AppointmentCard({
   };
 
   return (
-    <Card>
+    <Card
+      variant="layered"
+      style={[
+        styles.card,
+        {
+          borderLeftWidth: 4,
+          borderLeftColor: statusStripeColor[appointment.status],
+        },
+      ]}
+    >
       <View style={styles.topRow}>
         <Badge
           label={statusLabel}
@@ -94,36 +113,36 @@ export function AppointmentCard({
           <Text variant="bodyLarge" bold tone="brand">
             {doctorLabel}
           </Text>
-          <Text variant="caption" bold style={{ color: colors.info }}>
+          <Text variant="caption" semibold style={{ color: colors.info }}>
             {appointment.department.name}
           </Text>
         </View>
       </View>
 
-      <View style={styles.metaList}>
+      {/* Instant-scan clinical time & branch strip */}
+      <View style={[styles.metaStrip, { backgroundColor: colors.surfaceSubtle }]}>
         <View style={styles.metaItem}>
-          <Ionicons name="location-sharp" size={16} color={colors.info} />
-          <Text variant="caption" tone="secondary">
-            {appointment.hospital.name}
-          </Text>
-        </View>
-        <View style={styles.metaItem}>
-          <Ionicons name="time-outline" size={16} color={colors.info} />
+          <Ionicons name="time-outline" size={16} color={colors.primary} />
           <Text variant="caption" bold tone="brand">
             {formatAppointmentDateTimeTr(appointment.startsAt)}
           </Text>
         </View>
+        <View style={styles.metaItem}>
+          <Ionicons name="location-sharp" size={15} color={colors.info} />
+          <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
+            {appointment.hospital.name}
+          </Text>
+        </View>
       </View>
 
-      <View style={[styles.actionsRow, { borderTopColor: colors.border }]}>
-        <Pressable
+      <View style={styles.actionsRow}>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t('appointments.directionsButton')}
+          haptic="light"
           onPress={openDirections}
-          style={({ pressed }) => [
-            styles.primaryAction,
-            { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
-          ]}
+          containerStyle={styles.primaryActionWrap}
+          style={[styles.primaryAction, { backgroundColor: colors.primary }]}
         >
           <Ionicons name="navigate-outline" size={16} color={colors.textOnPrimary} />
           <Text
@@ -136,20 +155,21 @@ export function AppointmentCard({
           >
             {t('appointments.directionsButton')}
           </Text>
-        </Pressable>
+        </PressableScale>
 
         {canCancel && onTelehealth ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('appointments.telehealthButton')}
+            haptic="light"
             onPress={() => onTelehealth(appointment)}
-            style={({ pressed }) => [
+            containerStyle={styles.primaryActionWrap}
+            style={[
               styles.primaryAction,
               {
                 borderWidth: 1,
                 borderColor: colors.info,
                 backgroundColor: colors.infoLight,
-                opacity: pressed ? 0.85 : 1,
               },
             ]}
           >
@@ -164,17 +184,20 @@ export function AppointmentCard({
             >
               {t('appointments.telehealthButton')}
             </Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
       </View>
 
       {canCancel ? (
-        <View style={styles.secondaryRow}>
+        <View style={[styles.secondaryRow, { borderTopColor: colors.hairline }]}>
           {onTriage ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('appointments.triageButton')}
-              onPress={() => onTriage(appointment)}
+              onPress={() => {
+                triggerSelectionHaptic();
+                onTriage(appointment);
+              }}
               style={({ pressed }) => [styles.ghostAction, { opacity: pressed ? 0.7 : 1 }]}
             >
               <Ionicons name="document-text-outline" size={16} color={colors.primary} />
@@ -222,6 +245,9 @@ export function AppointmentCard({
 }
 
 const styles = StyleSheet.create({
+  card: {
+    gap: spacing.sm + 2,
+  },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -233,39 +259,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  metaList: {
+  metaStrip: {
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.sm + 2,
     gap: 6,
-    paddingTop: 2,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
   },
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'stretch',
     gap: spacing.sm,
-    borderTopWidth: 1,
-    paddingTop: spacing.sm,
-    marginTop: spacing.xs,
   },
-  primaryAction: {
+  primaryActionWrap: {
     flexGrow: 1,
     flexBasis: '46%',
+  },
+  primaryAction: {
+    width: '100%',
     minHeight: MIN_TOUCH_TARGET,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.sm,
   },
   secondaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderTopWidth: 1,
+    paddingTop: spacing.xs,
   },
   ghostAction: {
     minHeight: MIN_TOUCH_TARGET,
